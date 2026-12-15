@@ -1,0 +1,45 @@
+####
+# Multi-stage native build on the Quarkus distroless image (glibc, ~9MB runtime)
+# No manual build required - just run: docker-compose up -d
+####
+
+## ============================================
+## STAGE 1: BUILD
+## ============================================
+FROM quay.io/quarkus/ubi-quarkus-mandrel-builder-image:jdk-25 AS build
+
+USER quarkus
+WORKDIR /code
+
+# Copy Maven wrapper and POM (cached layer)
+COPY --chown=quarkus:quarkus mvnw /code/mvnw
+COPY --chown=quarkus:quarkus .mvn /code/.mvn
+COPY --chown=quarkus:quarkus pom.xml /code/
+
+# Download dependencies (cached unless pom.xml changes)
+RUN ./mvnw dependency:go-offline -B
+
+# Copy source code
+COPY --chown=quarkus:quarkus src /code/src
+
+# Build native executable with PostgreSQL driver fix
+RUN ./mvnw package -Pnative -DskipTests
+
+## ============================================
+## STAGE 2: RUNTIME (Quarkus distroless)
+## ============================================
+FROM quay.io/quarkus/quarkus-distroless-image:2.0
+
+WORKDIR /work/
+
+# Copy native executable from build stage
+COPY --from=build --chmod=0755 /code/target/*-runner /work/application
+
+# Expose application port
+EXPOSE 8080
+
+# Run as the image's non-root user
+USER nonroot
+
+# Start application
+ENTRYPOINT ["./application", "-Dquarkus.http.host=0.0.0.0"]
