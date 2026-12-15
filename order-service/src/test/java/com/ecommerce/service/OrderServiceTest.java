@@ -57,10 +57,16 @@ class OrderServiceTest {
                 null);
     }
 
+    /**
+     * Persists and flushes immediately. {@code @TestTransaction} flushes the session again before
+     * rolling back, and a service call that throws inside the test transaction leaves it
+     * rollback-only, so any insert still pending at that point can no longer get a connection.
+     */
     private Long persistOrder(OrderStatus status) {
         Order order = new Order("Jane Doe", "jane@example.com");
         order.status = status;
         orderRepository.persist(order);
+        orderRepository.flush();
         return order.id;
     }
 
