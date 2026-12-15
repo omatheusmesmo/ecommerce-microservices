@@ -120,4 +120,63 @@ class AbacatePayGatewayTest {
 
         assertThrows(IllegalStateException.class, () -> gateway.charge(command("10.00", "BRL")));
     }
+
+    private static final CardPayment CARD = new CardPayment(
+            "ctok_abc", 3, new CardPayment.Payer("Ana", "ana@example.com", "12345678909", "11999999999"));
+
+    private static String cardCharge(String status) {
+        return "{\"data\":{\"id\":\"card_1\",\"status\":\"" + status
+                + "\",\"devMode\":true},\"error\":null,\"success\":true}";
+    }
+
+    @Test
+    void charge_forACardOrderCreatesNothingAndAwaitsTheCardOnThePaymentPage() {
+        ChargeResult result = gateway.charge(new ProcessPaymentCommand(77L, new BigDecimal("50.00"), "BRL", "CARD"));
+
+        assertInstanceOf(ChargeResult.AwaitingCard.class, result);
+        assertTrue(AbacatePayStub.bodies().isEmpty());
+    }
+
+    @Test
+    void chargeCard_sendsTheTokenThePayerAndTheInstallmentsAndApprovesWhatTheBankApproved() {
+        AbacatePayStub.answer(200, cardCharge("APPROVED"));
+
+        ChargeResult result = gateway.chargeCard(77L, new BigDecimal("50.00"), "BRL", CARD);
+
+        assertInstanceOf(ChargeResult.Approved.class, result);
+        String sent = AbacatePayStub.bodies().get(0);
+        assertTrue(sent.contains("\"method\":\"CARD\""), sent);
+        assertTrue(sent.contains("\"amount\":5000"), sent);
+        assertTrue(sent.contains("\"token\":\"ctok_abc\""), sent);
+        assertTrue(sent.contains("\"installmentCount\":3"), sent);
+        assertTrue(sent.contains("\"taxId\":\"12345678909\""), sent);
+        assertTrue(sent.contains("\"orderId\":\"77\""), sent);
+    }
+
+    @Test
+    void chargeCard_aChargeThatIsStillPendingAtTheBankWaitsForItsWebhook() {
+        AbacatePayStub.answer(200, cardCharge("PENDING"));
+
+        ChargeResult.Pending pending = assertInstanceOf(
+                ChargeResult.Pending.class, gateway.chargeCard(77L, new BigDecimal("50.00"), "BRL", CARD));
+
+        assertEquals("card_1", pending.chargeId());
+    }
+
+    @Test
+    void chargeCard_aRefusalOrARejectedPayerIsADeclineTheCustomerCanRetry() {
+        AbacatePayStub.answer(400, "{\"data\":null,\"success\":false,\"error\":\"refused\"}");
+        assertInstanceOf(ChargeResult.Declined.class, gateway.chargeCard(77L, new BigDecimal("50.00"), "BRL", CARD));
+
+        AbacatePayStub.answer(422, "{\"data\":null,\"success\":false,\"error\":\"taxId is invalid\"}");
+        assertInstanceOf(ChargeResult.Declined.class, gateway.chargeCard(77L, new BigDecimal("50.00"), "BRL", CARD));
+    }
+
+    @Test
+    void chargeCard_aServerErrorIsThrownBecauseItDoesNotSayWhetherTheCardWasCharged() {
+        AbacatePayStub.answer(502, "{}");
+
+        assertThrows(
+                WebApplicationException.class, () -> gateway.chargeCard(77L, new BigDecimal("50.00"), "BRL", CARD));
+    }
 }

@@ -1,10 +1,12 @@
 package com.ecommerce.gateway;
 
 import com.ecommerce.command.ProcessPaymentCommand;
+import com.ecommerce.entity.PaymentMethod;
 import com.ecommerce.gateway.abacatepay.AbacatePayClient;
 import com.ecommerce.gateway.abacatepay.ChargeResponse;
 import com.ecommerce.gateway.abacatepay.CreateChargeRequest;
 import jakarta.ws.rs.WebApplicationException;
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDateTime;
@@ -53,6 +55,9 @@ public class AbacatePayGateway implements PaymentGateway {
             return new ChargeResult.Declined("Amount below the minimum of R$ 1.00");
         }
 
+        if (command.paymentMethod() == PaymentMethod.CARD) {
+            return new ChargeResult.AwaitingCard();
+        }
         CreateChargeRequest request = CreateChargeRequest.pix(
                 cents, pixExpiresIn.toSeconds(), "Order " + command.orderId(), String.valueOf(command.orderId()));
         ChargeResponse response;
@@ -66,6 +71,53 @@ public class AbacatePayGateway implements PaymentGateway {
             throw e;
         }
         return toPending(command.orderId(), response);
+    }
+
+    /**
+     * Charges the card the customer entered. A 400 is a refusal by the bank and a 422 a payer
+     * AbacatePay did not accept, such as an invalid tax id, and both let the customer try again.
+     * Anything else, a timeout above all, is thrown: it does not say whether the card was charged.
+     */
+    @Override
+    public ChargeResult chargeCard(long orderId, BigDecimal amount, String currency, CardPayment card) {
+        long cents = toCents(amount, currency);
+        if (cents < MINIMUM_CENTS) {
+            return new ChargeResult.Declined("Amount below the minimum of R$ 1.00");
+        }
+        CardPayment.Payer payer = card.payer();
+        CreateChargeRequest request = CreateChargeRequest.card(
+                cents,
+                card.cardToken(),
+                new CreateChargeRequest.Payer(payer.name(), payer.email(), payer.taxId(), payer.cellphone()),
+                card.installments(),
+                String.valueOf(orderId));
+        ChargeResponse response;
+        try {
+            response = client.create(authorization, request);
+        } catch (WebApplicationException e) {
+            int status = e.getResponse().getStatus();
+            if (status == 400 || status == 422) {
+                LOG.warnf("AbacatePay refused the card for order %d with %d", orderId, status);
+                return new ChargeResult.Declined("The card was declined");
+            }
+            throw e;
+        }
+        ChargeResponse.Charge charge = response == null ? null : response.data();
+        if (charge == null || charge.id() == null || charge.status() == null) {
+            throw new IllegalStateException("AbacatePay answered without a card charge for order " + orderId);
+        }
+        return switch (charge.status()) {
+            case "APPROVED", "PAID" -> new ChargeResult.Approved();
+            case "PENDING" -> new ChargeResult.Pending(charge.id(), null, null, null);
+            default -> new ChargeResult.Declined("The card was declined");
+        };
+    }
+
+    private long toCents(BigDecimal amount, String currency) {
+        if (!CURRENCY.equals(currency)) {
+            throw new IllegalArgumentException("Only BRL is supported");
+        }
+        return amount.movePointRight(2).longValueExact();
     }
 
     private ChargeResult toPending(long orderId, ChargeResponse response) {

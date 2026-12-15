@@ -6,8 +6,10 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import com.ecommerce.command.ProcessPaymentCommand;
 import com.ecommerce.entity.OutboxEvent;
 import com.ecommerce.entity.Payment;
+import com.ecommerce.entity.PaymentMethod;
 import com.ecommerce.entity.PaymentStatus;
 import com.ecommerce.gateway.ChargeResult;
+import com.ecommerce.gateway.PaymentGateway;
 import com.ecommerce.gateway.PixStatusChecker;
 import com.ecommerce.outbox.PaymentEventPublisher;
 import com.ecommerce.webhook.NoSchedulerProfile;
@@ -49,6 +51,10 @@ class PixSettlementServiceTest {
         return QuarkusTransaction.requiringNew().call(() -> Payment.<Payment>findById(orderId).status);
     }
 
+    private PaymentService serviceWith(PaymentGateway gateway) {
+        return new PaymentService(publisher, gateway, new SimpleMeterRegistry(), Duration.ofMinutes(10), 3);
+    }
+
     private long committedPending(LocalDateTime expiresAt) {
         long orderId = ORDER_IDS.incrementAndGet();
         QuarkusTransaction.requiringNew()
@@ -63,13 +69,15 @@ class PixSettlementServiceTest {
     void process_whenTheGatewayAnswersPending_recordsThePixAndAnnouncesItPending() {
         long orderId = ORDER_IDS.incrementAndGet();
         LocalDateTime expiresAt = LocalDateTime.now().plusMinutes(10);
-        PaymentService service = new PaymentService(
-                publisher, command -> new ChargeResult.Pending("pix_char_1", "00020126", "data:image/png", expiresAt));
+        PaymentService service =
+                serviceWith(command -> new ChargeResult.Pending("pix_char_1", "00020126", "data:image/png", expiresAt));
 
         PaymentOutcome outcome = service.process(new ProcessPaymentCommand(orderId, new BigDecimal("50.00"), "BRL"));
 
         assertEquals(
-                new PaymentOutcome.Pending(orderId, "pix_char_1", "00020126", "data:image/png", expiresAt), outcome);
+                new PaymentOutcome.Pending(
+                        orderId, PaymentMethod.PIX, "pix_char_1", "00020126", "data:image/png", null, expiresAt),
+                outcome);
         Payment payment = Payment.findById(orderId);
         assertEquals(PaymentStatus.PENDING, payment.status);
         assertEquals("pix_char_1", payment.providerChargeId);
@@ -85,7 +93,7 @@ class PixSettlementServiceTest {
     void process_repeatedWhilePending_announcesTheSamePixWithoutChargingAgain() {
         long orderId = ORDER_IDS.incrementAndGet();
         int[] calls = {0};
-        PaymentService service = new PaymentService(publisher, command -> {
+        PaymentService service = serviceWith(command -> {
             calls[0]++;
             return new ChargeResult.Pending(
                     "pix_char_2", "code", "qr", LocalDateTime.now().plusMinutes(10));
@@ -147,5 +155,31 @@ class PixSettlementServiceTest {
 
         assertEquals(PaymentStatus.PENDING, statusOf(orderId));
         assertEquals(false, asked.contains("pix_char_" + orderId));
+    }
+
+    @Test
+    @TestTransaction
+    void expireOverdue_aCardNeverEnteredIsDeclinedWithoutAskingTheGateway() {
+        long orderId = ORDER_IDS.incrementAndGet();
+        QuarkusTransaction.requiringNew()
+                .run(() -> Payment.awaitingCard(
+                                orderId,
+                                new BigDecimal("50.00"),
+                                "BRL",
+                                "tok" + orderId,
+                                LocalDateTime.now().minusHours(1))
+                        .persist());
+        PixSettlementService settlement = new PixSettlementService(
+                publisher,
+                chargeId -> {
+                    throw new AssertionError("a card that was never charged has nothing to check");
+                },
+                new SimpleMeterRegistry(),
+                Duration.ofMinutes(2));
+
+        settlement.expireOverdue();
+
+        assertEquals(PaymentStatus.DECLINED, statusOf(orderId));
+        assertEquals(List.of("PaymentDeclined"), eventTypesOf(orderId));
     }
 }
