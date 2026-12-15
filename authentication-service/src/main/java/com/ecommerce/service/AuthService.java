@@ -67,9 +67,9 @@ public class AuthService {
         Set<String> groups = Set.of(user.role.toString());
         String encryptedEmail = CryptoUtil.encrypt(user.email);
         String encryptedUserId = CryptoUtil.encrypt(user.id.toString());
-        String stableSubject = CryptoUtil.stableSubject(user.id.toString());
+        String subject = user.publicId.toString();
         return Jwt.issuer("authentication-service")
-                .subject(stableSubject)
+                .subject(subject)
                 .claim("encrypted_email", encryptedEmail)
                 .claim("user_id_encrypted", encryptedUserId)
                 .groups(groups)

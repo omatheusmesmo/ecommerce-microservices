@@ -1,15 +1,12 @@
 package com.ecommerce.util;
 
 import com.ecommerce.exception.CryptoException;
-import java.nio.charset.StandardCharsets;
-import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.util.Arrays;
 import java.util.Base64;
 import javax.crypto.Cipher;
-import javax.crypto.Mac;
 import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 import org.bouncycastle.crypto.generators.Argon2BytesGenerator;
@@ -17,8 +14,6 @@ import org.bouncycastle.crypto.params.Argon2Parameters;
 import org.eclipse.microprofile.config.ConfigProvider;
 
 public class CryptoUtil {
-
-    private static final String SUBJECT_KEY_LABEL = "ecommerce:token-subject:v1";
 
     private static String aesKey() {
         return ConfigProvider.getConfig().getValue("app.encryption.key", String.class);
@@ -108,26 +103,5 @@ public class CryptoUtil {
         generator.generateBytes(password.getBytes(), computedHash);
 
         return Arrays.equals(expectedHash, computedHash);
-    }
-
-    /**
-     * Derives the token subject of a user. It is the same for every token of that user, so a service can
-     * tell whose resource it is, and it reveals nothing about the user without the key. The key is derived
-     * from the encryption key, so the subject needs no secret of its own.
-     */
-    public static String stableSubject(String userId) {
-        try {
-            byte[] subjectKey = hmac(aesKey().getBytes(StandardCharsets.UTF_8), SUBJECT_KEY_LABEL);
-            byte[] subject = hmac(subjectKey, userId);
-            return Base64.getUrlEncoder().withoutPadding().encodeToString(subject);
-        } catch (GeneralSecurityException e) {
-            throw new CryptoException("Subject derivation error", e);
-        }
-    }
-
-    private static byte[] hmac(byte[] key, String message) throws GeneralSecurityException {
-        Mac mac = Mac.getInstance("HmacSHA256");
-        mac.init(new SecretKeySpec(key, "HmacSHA256"));
-        return mac.doFinal(message.getBytes(StandardCharsets.UTF_8));
     }
 }

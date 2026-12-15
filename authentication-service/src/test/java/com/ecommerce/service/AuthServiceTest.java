@@ -1,5 +1,7 @@
 package com.ecommerce.service;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -14,6 +16,7 @@ import com.ecommerce.util.CryptoUtil;
 import io.quarkus.test.TestTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
+import java.util.Base64;
 import org.junit.jupiter.api.Test;
 
 @QuarkusTest
@@ -95,5 +98,39 @@ class AuthServiceTest {
     @TestTransaction
     void refresh_invalidToken_throwsSecurityException() {
         assertThrows(SecurityException.class, () -> authService.refresh(new RefreshRequest("bogus-token")));
+    }
+
+    private String subjectOf(String accessToken) {
+        String payload = new String(Base64.getUrlDecoder().decode(accessToken.split("\\.")[1]));
+        return payload.replaceAll(".*\"sub\":\"([^\"]+)\".*", "$1");
+    }
+
+    @Test
+    @TestTransaction
+    void login_issuesTheSameSubjectForEveryTokenOfAUser() {
+        persistActiveUser("subject@example.com", "correct-password");
+        LoginRequest request = new LoginRequest("subject@example.com", "correct-password");
+
+        String first = subjectOf(authService.login(request).accessToken());
+        String second = subjectOf(authService.login(request).accessToken());
+
+        assertEquals(first, second);
+    }
+
+    @Test
+    @TestTransaction
+    void login_issuesDifferentSubjectsToDifferentUsersAndNeverTheUserId() {
+        Long firstId = persistActiveUser("one@example.com", "correct-password");
+        persistActiveUser("two@example.com", "correct-password");
+
+        String first = subjectOf(authService
+                .login(new LoginRequest("one@example.com", "correct-password"))
+                .accessToken());
+        String second = subjectOf(authService
+                .login(new LoginRequest("two@example.com", "correct-password"))
+                .accessToken());
+
+        assertNotEquals(first, second);
+        assertFalse(first.equals(String.valueOf(firstId)));
     }
 }
