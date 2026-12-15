@@ -10,11 +10,15 @@ import jakarta.persistence.Table;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Entity
 @Table(name = "users")
 @SequenceGenerator(name = "users_seq_gen", sequenceName = "users_seq", allocationSize = 50)
 public class User extends PanacheEntity {
+
+    @Column(nullable = false, unique = true, updatable = false)
+    public UUID publicId = UUID.randomUUID();
 
     @NotBlank(message = "Email is required")
     @Email
