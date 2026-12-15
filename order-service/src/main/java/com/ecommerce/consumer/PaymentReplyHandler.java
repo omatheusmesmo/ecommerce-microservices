@@ -50,6 +50,7 @@ public class PaymentReplyHandler {
                         pending.chargeId(),
                         pending.brCode(),
                         pending.qrCodeBase64(),
+                        pending.paymentUrl(),
                         pending.expiresAt());
             }
             case PaymentReplyConsumer.PAYMENT_DECLINED -> {

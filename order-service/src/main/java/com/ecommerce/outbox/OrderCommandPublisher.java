@@ -47,7 +47,11 @@ public class OrderCommandPublisher {
                 AGGREGATE_TYPE,
                 order.id,
                 PROCESS_PAYMENT,
-                new ProcessPaymentCommand(order.id, order.totalAmount.amount(), order.totalAmount.currency()));
+                new ProcessPaymentCommand(
+                        order.id,
+                        order.totalAmount.amount(),
+                        order.totalAmount.currency(),
+                        order.paymentMethod.name()));
     }
 
     public void confirmStockReservation(Long orderId) {
