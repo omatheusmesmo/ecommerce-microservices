@@ -6,7 +6,8 @@ import java.util.List;
 
 /**
  * An order as the order-service returns it. The status moves on after creation, as the payment and
- * the stock reservation are settled, so a fresh order is usually still PENDING.
+ * the stock reservation are settled, so a fresh order is usually still PENDING. While it waits for a
+ * Pix, {@code payment} carries the code the customer pays with.
  */
 @RegisterForReflection
 @JsonIgnoreProperties(ignoreUnknown = true)
@@ -20,4 +21,5 @@ public record OrderView(
         AddressView shippingAddress,
         List<OrderItemView> items,
         String createdAt,
-        String updatedAt) {}
+        String updatedAt,
+        PixPaymentView payment) {}
