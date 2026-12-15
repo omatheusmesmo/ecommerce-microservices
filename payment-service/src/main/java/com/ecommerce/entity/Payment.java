@@ -36,6 +36,17 @@ public class Payment extends PanacheEntityBase {
     @Column(length = 255)
     public String declineReason;
 
+    @Column(length = 100)
+    public String providerChargeId;
+
+    @Column(columnDefinition = "TEXT")
+    public String brCode;
+
+    @Column(columnDefinition = "TEXT")
+    public String qrCodeBase64;
+
+    public LocalDateTime expiresAt;
+
     @Column(nullable = false, updatable = false)
     public LocalDateTime createdAt = LocalDateTime.now();
 
@@ -51,6 +62,22 @@ public class Payment extends PanacheEntityBase {
 
     public static Payment approved(long orderId, BigDecimal amount, String currency) {
         return new Payment(orderId, PaymentStatus.APPROVED, amount, currency, null);
+    }
+
+    public static Payment pending(
+            long orderId,
+            BigDecimal amount,
+            String currency,
+            String chargeId,
+            String brCode,
+            String qrCodeBase64,
+            LocalDateTime expiresAt) {
+        Payment payment = new Payment(orderId, PaymentStatus.PENDING, amount, currency, null);
+        payment.providerChargeId = chargeId;
+        payment.brCode = brCode;
+        payment.qrCodeBase64 = qrCodeBase64;
+        payment.expiresAt = expiresAt;
+        return payment;
     }
 
     public static Payment declined(long orderId, BigDecimal amount, String currency, String reason) {
