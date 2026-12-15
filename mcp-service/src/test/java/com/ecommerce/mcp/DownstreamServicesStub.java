@@ -29,6 +29,7 @@ public class DownstreamServicesStub implements QuarkusTestResourceLifecycleManag
 
     private static final String ORDER_JSON = """
             {"id":42,"customerName":"Ana Souza","customerEmail":"ana@example.com","status":"%s",\
+            "payment":{"brCode":"00020126-copy-and-paste","qrCodeBase64":"data:image/png;base64,AAAA","expiresAt":"2030-01-01T12:10:00"},\
             "totalAmount":{"amount":430.00,"currency":"BRL"},"shippingCost":{"amount":0,"currency":"BRL"},\
             "items":[{"id":1,"productId":"%s","productName":"Mechanical Keyboard","quantity":2,\
             "unitPrice":{"amount":215.00,"currency":"BRL"},"subtotal":{"amount":430.00,"currency":"BRL"}}]}""";

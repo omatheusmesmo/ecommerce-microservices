@@ -111,6 +111,13 @@ class OrderToolsTest {
     }
 
     @Test
+    void getOrder_whileWaitingForAPix_returnsTheCodeTheCustomerPaysWith() {
+        callTool("get_order", Map.of("orderId", 42), response -> {
+            assertTrue(text(response).contains("00020126-copy-and-paste"), () -> text(response));
+        });
+    }
+
+    @Test
     void getOrder_whenTheOrderDoesNotExist_reportsAToolError() {
         callTool("get_order", Map.of("orderId", 7), response -> {
             assertTrue(response.isError());
