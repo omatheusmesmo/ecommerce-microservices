@@ -21,6 +21,7 @@ public class PaymentReplyConsumer {
 
     public static final String PAYMENT_APPROVED = "PaymentApproved";
     public static final String PAYMENT_DECLINED = "PaymentDeclined";
+    public static final String PAYMENT_PENDING = "PaymentPending";
 
     private static final Logger LOG = Logger.getLogger(PaymentReplyConsumer.class);
 

@@ -123,4 +123,14 @@ class OrderSagaStepTest {
         assertEquals(1, saga.attempts);
         assertTrue(saga.deadlineAt.isAfter(LocalDateTime.now()));
     }
+
+    @Test
+    void awaitingPayment_isReachedFromProcessPaymentAndCanApproveCompensateOrBeAbandoned() {
+        assertTrue(OrderSagaStep.PROCESS_PAYMENT.canTransitionTo(OrderSagaStep.AWAITING_PAYMENT));
+        assertTrue(OrderSagaStep.AWAITING_PAYMENT.canTransitionTo(OrderSagaStep.CONFIRM_STOCK));
+        assertTrue(OrderSagaStep.AWAITING_PAYMENT.canTransitionTo(OrderSagaStep.COMPENSATING));
+        assertTrue(OrderSagaStep.AWAITING_PAYMENT.canTransitionTo(OrderSagaStep.ABANDONED));
+        assertFalse(OrderSagaStep.AWAITING_PAYMENT.canTransitionTo(OrderSagaStep.COMPLETED));
+        assertFalse(OrderSagaStep.AWAITING_PAYMENT.isTerminal());
+    }
 }

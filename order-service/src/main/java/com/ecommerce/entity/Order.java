@@ -37,6 +37,17 @@ public class Order extends PanacheEntity {
     @Column(length = 64)
     public String ownerSubject;
 
+    @Column(length = 100)
+    public String paymentChargeId;
+
+    @Column(columnDefinition = "TEXT")
+    public String paymentBrCode;
+
+    @Column(columnDefinition = "TEXT")
+    public String paymentQrCodeBase64;
+
+    public LocalDateTime paymentExpiresAt;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 50)
     public OrderStatus status;
@@ -123,6 +134,14 @@ public class Order extends PanacheEntity {
                 .reduce(Money::add)
                 .orElse(Money.zero(this.shippingCost.currency()));
         this.totalAmount = subtotal.add(this.shippingCost);
+    }
+
+    /** Records the Pix the customer has to pay, as announced by the payment-service. */
+    public void awaitPayment(String chargeId, String brCode, String qrCodeBase64, LocalDateTime expiresAt) {
+        this.paymentChargeId = chargeId;
+        this.paymentBrCode = brCode;
+        this.paymentQrCodeBase64 = qrCodeBase64;
+        this.paymentExpiresAt = expiresAt;
     }
 
     public void transitionTo(OrderStatus newStatus) {

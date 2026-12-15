@@ -1,5 +1,6 @@
 package com.ecommerce.outbox;
 
+import com.ecommerce.command.CancelPaymentCommand;
 import com.ecommerce.command.ConfirmStockReservationCommand;
 import com.ecommerce.command.ProcessPaymentCommand;
 import com.ecommerce.command.ReleaseStockCommand;
@@ -22,6 +23,7 @@ public class OrderCommandPublisher {
     public static final String PROCESS_PAYMENT = "ProcessPayment";
     public static final String CONFIRM_STOCK_RESERVATION = "ConfirmStockReservation";
     public static final String RELEASE_STOCK = "ReleaseStock";
+    public static final String CANCEL_PAYMENT = "CancelPayment";
 
     static final String AGGREGATE_TYPE = "OrderCommand";
 
@@ -51,6 +53,10 @@ public class OrderCommandPublisher {
     public void confirmStockReservation(Long orderId) {
         outboxWriter.write(
                 AGGREGATE_TYPE, orderId, CONFIRM_STOCK_RESERVATION, new ConfirmStockReservationCommand(orderId));
+    }
+
+    public void cancelPayment(Long orderId) {
+        outboxWriter.write(AGGREGATE_TYPE, orderId, CANCEL_PAYMENT, new CancelPaymentCommand(orderId));
     }
 
     public void releaseStock(Long orderId) {

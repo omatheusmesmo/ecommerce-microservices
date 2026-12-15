@@ -41,6 +41,8 @@ public class OrderSagaOrchestrator {
 
     private final Duration replyTimeout;
 
+    private final Duration paymentMargin;
+
     private final int maxAttempts;
 
     @Inject
@@ -49,11 +51,13 @@ public class OrderSagaOrchestrator {
             OrderEventPublisher eventPublisher,
             OrderCommandPublisher commandPublisher,
             @ConfigProperty(name = "order.saga.reply-timeout") Duration replyTimeout,
+            @ConfigProperty(name = "order.saga.payment-margin") Duration paymentMargin,
             @ConfigProperty(name = "order.saga.max-attempts") int maxAttempts) {
         this.orderRepository = orderRepository;
         this.eventPublisher = eventPublisher;
         this.commandPublisher = commandPublisher;
         this.replyTimeout = replyTimeout;
+        this.paymentMargin = paymentMargin;
         this.maxAttempts = maxAttempts;
     }
 
@@ -77,6 +81,27 @@ public class OrderSagaOrchestrator {
         advance(orderId, OrderSagaStep.PROCESS_PAYMENT);
 
         commandPublisher.processPayment(requireOrder(orderId));
+    }
+
+    /**
+     * A payment that waits for the customer, a Pix for instance. The step gets a deadline past the
+     * moment the Pix expires, since the payment-service declines it then, and the Pix is kept on the
+     * order for the customer to pay. A repeat of the same announcement, which the payment-service
+     * makes when a command is re-sent, only refreshes what is stored, and one that arrives after the
+     * payment moved on is stale and ignored.
+     */
+    @Transactional
+    public void onPaymentPending(
+            Long orderId, String chargeId, String brCode, String qrCodeBase64, LocalDateTime expiresAt) {
+        OrderSaga saga = OrderSaga.findByOrderId(orderId).orElseThrow(() -> noSaga(orderId));
+        if (saga.currentStep == OrderSagaStep.PROCESS_PAYMENT) {
+            saga.advanceTo(OrderSagaStep.AWAITING_PAYMENT, expiresAt.plus(paymentMargin));
+            LOG.infof("Order SAGA for order %d advanced to %s", orderId, OrderSagaStep.AWAITING_PAYMENT);
+        } else if (saga.currentStep != OrderSagaStep.AWAITING_PAYMENT) {
+            LOG.infof("Ignoring a stale pending payment for order %d at step %s", orderId, saga.currentStep);
+            return;
+        }
+        requireOrder(orderId).awaitPayment(chargeId, brCode, qrCodeBase64, expiresAt);
     }
 
     @Transactional
@@ -132,6 +157,7 @@ public class OrderSagaOrchestrator {
         return OrderSaga.findByOrderId(orderId)
                 .map(saga -> saga.currentStep == OrderSagaStep.RESERVE_STOCK
                         || saga.currentStep == OrderSagaStep.PROCESS_PAYMENT
+                        || saga.currentStep == OrderSagaStep.AWAITING_PAYMENT
                         || saga.currentStep == OrderSagaStep.CONFIRM_STOCK)
                 .orElse(false);
     }
@@ -177,7 +203,7 @@ public class OrderSagaOrchestrator {
             case RESERVE_STOCK -> commandPublisher.reserveStock(requireOrder(saga.orderId));
             case CONFIRM_STOCK -> commandPublisher.confirmStockReservation(saga.orderId);
             case COMPENSATING -> commandPublisher.releaseStock(saga.orderId);
-            case PROCESS_PAYMENT -> commandPublisher.processPayment(requireOrder(saga.orderId));
+            case PROCESS_PAYMENT, AWAITING_PAYMENT -> commandPublisher.processPayment(requireOrder(saga.orderId));
             case COMPLETED, COMPENSATED, FAILED, ABANDONED ->
                 throw new IllegalStateException("Terminal step " + saga.currentStep + " cannot be waiting for a reply");
         }
@@ -211,7 +237,11 @@ public class OrderSagaOrchestrator {
     }
 
     private void beginCompensation(OrderSaga saga, String reason) {
+        boolean paymentStillOpen = saga.currentStep == OrderSagaStep.AWAITING_PAYMENT;
         transition(saga, OrderSagaStep.COMPENSATING);
+        if (paymentStillOpen) {
+            commandPublisher.cancelPayment(saga.orderId);
+        }
         saga.failureReason = reason;
 
         commandPublisher.releaseStock(saga.orderId);

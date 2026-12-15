@@ -106,6 +106,12 @@ public class OrderSaga extends PanacheEntity {
         this.deadlineAt = target.isTerminal() ? null : LocalDateTime.now().plus(replyTimeout);
     }
 
+    /** Moves the SAGA to {@code target} with a deadline the caller chose, for a step that waits on a person. */
+    public void advanceTo(OrderSagaStep target, LocalDateTime deadline) {
+        advanceTo(target, Duration.ZERO);
+        this.deadlineAt = deadline;
+    }
+
     /** Counts one re-send of the current step's command and gives the reply a fresh deadline. */
     public void recordAttempt(Duration replyTimeout) {
         this.attempts++;
