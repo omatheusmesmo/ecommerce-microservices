@@ -27,6 +27,9 @@ public class Cart extends PanacheEntity {
     @Column(nullable = false)
     public String customerEmail;
 
+    @Column(length = 64)
+    public String ownerSubject;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 50)
     public CartStatus status;

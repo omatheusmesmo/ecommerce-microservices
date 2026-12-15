@@ -7,6 +7,7 @@ import com.ecommerce.entity.Cart;
 import com.ecommerce.entity.CartItem;
 import com.ecommerce.entity.CartStatus;
 import com.ecommerce.repository.CartRepository;
+import com.ecommerce.security.Caller;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
@@ -25,22 +26,31 @@ public class CartService {
     CartRepository cartRepository;
 
     @Transactional
-    public CartResponse createCart(CreateCartRequest request) {
+    public CartResponse createCart(CreateCartRequest request, String ownerSubject) {
         LOG.infof("Creating cart for customer: %s", request.customerEmail());
 
         Cart cart = new Cart(request.customerEmail());
+        cart.ownerSubject = ownerSubject;
         cartRepository.persist(cart);
 
         return CartResponse.from(cart);
     }
 
     @Timeout(value = 5, unit = ChronoUnit.SECONDS)
-    public CartResponse findById(Long id) {
+    public CartResponse findById(Long id, Caller caller) {
         LOG.debugf("Finding cart by ID: %d", id);
 
+        return CartResponse.from(ownedWithItems(id, caller));
+    }
+
+    /**
+     * Finds a cart the caller may use. A cart that belongs to someone else is reported as not found,
+     * so its existence is not disclosed.
+     */
+    private Cart ownedWithItems(Long id, Caller caller) {
         return cartRepository
                 .findByIdWithItems(id)
-                .map(CartResponse::from)
+                .filter(cart -> caller.owns(cart.ownerSubject))
                 .orElseThrow(() -> new NoSuchElementException("Cart not found with id: " + id));
     }
 
@@ -62,10 +72,8 @@ public class CartService {
     }
 
     @Transactional
-    public CartResponse addItem(Long cartId, AddCartItemRequest request) {
-        Cart cart = cartRepository
-                .findByIdWithItems(cartId)
-                .orElseThrow(() -> new NoSuchElementException("Cart not found with id: " + cartId));
+    public CartResponse addItem(Long cartId, AddCartItemRequest request, Caller caller) {
+        Cart cart = ownedWithItems(cartId, caller);
 
         requireActive(cart);
 
@@ -90,10 +98,8 @@ public class CartService {
     }
 
     @Transactional
-    public CartResponse updateItemQuantity(Long cartId, Long itemId, Integer quantity) {
-        Cart cart = cartRepository
-                .findByIdWithItems(cartId)
-                .orElseThrow(() -> new NoSuchElementException("Cart not found with id: " + cartId));
+    public CartResponse updateItemQuantity(Long cartId, Long itemId, Integer quantity, Caller caller) {
+        Cart cart = ownedWithItems(cartId, caller);
 
         requireActive(cart);
 
@@ -107,10 +113,8 @@ public class CartService {
     }
 
     @Transactional
-    public CartResponse removeItem(Long cartId, Long itemId) {
-        Cart cart = cartRepository
-                .findByIdWithItems(cartId)
-                .orElseThrow(() -> new NoSuchElementException("Cart not found with id: " + cartId));
+    public CartResponse removeItem(Long cartId, Long itemId, Caller caller) {
+        Cart cart = ownedWithItems(cartId, caller);
 
         requireActive(cart);
 
@@ -124,11 +128,12 @@ public class CartService {
     }
 
     @Transactional
-    public void abandonCart(Long cartId) {
+    public void abandonCart(Long cartId, Caller caller) {
         LOG.infof("Abandoning cart: %d", cartId);
 
         Cart cart = cartRepository
                 .findByIdOptional(cartId)
+                .filter(found -> caller.owns(found.ownerSubject))
                 .orElseThrow(() -> new NoSuchElementException("Cart not found with id: " + cartId));
 
         if (!cart.status.canTransitionTo(CartStatus.ABANDONED)) {

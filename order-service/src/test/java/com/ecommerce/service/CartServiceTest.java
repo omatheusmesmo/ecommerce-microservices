@@ -12,6 +12,7 @@ import com.ecommerce.entity.Cart;
 import com.ecommerce.entity.CartItem;
 import com.ecommerce.entity.CartStatus;
 import com.ecommerce.repository.CartRepository;
+import com.ecommerce.security.Caller;
 import com.ecommerce.valueobject.Money;
 import io.quarkus.test.TestTransaction;
 import io.quarkus.test.junit.QuarkusTest;
@@ -24,6 +25,7 @@ import org.junit.jupiter.api.Test;
 class CartServiceTest {
 
     private static final String CUSTOMER_EMAIL = "cart-service-test@example.com";
+    private static final Caller ADMIN = new Caller("admin", true);
 
     @Inject
     CartService cartService;
@@ -56,7 +58,7 @@ class CartServiceTest {
     @Test
     @TestTransaction
     void createCart_persistsActiveEmptyCart() {
-        CartResponse response = cartService.createCart(new CreateCartRequest(CUSTOMER_EMAIL));
+        CartResponse response = cartService.createCart(new CreateCartRequest(CUSTOMER_EMAIL), null);
 
         assertNotNull(response.id());
         assertEquals(CartStatus.ACTIVE, response.status());
@@ -67,7 +69,7 @@ class CartServiceTest {
     @Test
     @TestTransaction
     void findById_notFound_throwsNoSuchElementException() {
-        assertThrows(NoSuchElementException.class, () -> cartService.findById(Long.MAX_VALUE));
+        assertThrows(NoSuchElementException.class, () -> cartService.findById(Long.MAX_VALUE, ADMIN));
     }
 
     @Test
@@ -77,7 +79,8 @@ class CartServiceTest {
 
         CartResponse response = cartService.addItem(
                 cartId,
-                new AddCartItemRequest("prod-1", "Gaming Chair", 2, new Money(new BigDecimal("100.00"), "BRL")));
+                new AddCartItemRequest("prod-1", "Gaming Chair", 2, new Money(new BigDecimal("100.00"), "BRL")),
+                ADMIN);
 
         assertEquals(1, response.items().size());
         assertEquals(new Money(new BigDecimal("200.00"), "BRL"), response.totalAmount());
@@ -90,10 +93,12 @@ class CartServiceTest {
 
         cartService.addItem(
                 cartId,
-                new AddCartItemRequest("prod-1", "Gaming Chair", 2, new Money(new BigDecimal("100.00"), "BRL")));
+                new AddCartItemRequest("prod-1", "Gaming Chair", 2, new Money(new BigDecimal("100.00"), "BRL")),
+                ADMIN);
         CartResponse response = cartService.addItem(
                 cartId,
-                new AddCartItemRequest("prod-1", "Gaming Chair", 3, new Money(new BigDecimal("100.00"), "BRL")));
+                new AddCartItemRequest("prod-1", "Gaming Chair", 3, new Money(new BigDecimal("100.00"), "BRL")),
+                ADMIN);
 
         assertEquals(1, response.items().size());
         assertEquals(5, response.items().get(0).quantity());
@@ -109,8 +114,8 @@ class CartServiceTest {
                 IllegalStateException.class,
                 () -> cartService.addItem(
                         cartId,
-                        new AddCartItemRequest(
-                                "prod-1", "Gaming Chair", 1, new Money(new BigDecimal("100.00"), "BRL"))));
+                        new AddCartItemRequest("prod-1", "Gaming Chair", 1, new Money(new BigDecimal("100.00"), "BRL")),
+                        ADMIN));
     }
 
     @Test
@@ -120,8 +125,8 @@ class CartServiceTest {
                 NoSuchElementException.class,
                 () -> cartService.addItem(
                         Long.MAX_VALUE,
-                        new AddCartItemRequest(
-                                "prod-1", "Gaming Chair", 1, new Money(new BigDecimal("100.00"), "BRL"))));
+                        new AddCartItemRequest("prod-1", "Gaming Chair", 1, new Money(new BigDecimal("100.00"), "BRL")),
+                        ADMIN));
     }
 
     @Test
@@ -135,7 +140,7 @@ class CartServiceTest {
                 .get(0)
                 .id;
 
-        CartResponse response = cartService.updateItemQuantity(cartId, itemId, 5);
+        CartResponse response = cartService.updateItemQuantity(cartId, itemId, 5, ADMIN);
 
         assertEquals(5, response.items().get(0).quantity());
         assertEquals(new Money(new BigDecimal("500.00"), "BRL"), response.totalAmount());
@@ -146,7 +151,8 @@ class CartServiceTest {
     void updateItemQuantity_itemNotFound_throwsNoSuchElementException() {
         Long cartId = persistCart(CartStatus.ACTIVE);
 
-        assertThrows(NoSuchElementException.class, () -> cartService.updateItemQuantity(cartId, Long.MAX_VALUE, 5));
+        assertThrows(
+                NoSuchElementException.class, () -> cartService.updateItemQuantity(cartId, Long.MAX_VALUE, 5, ADMIN));
     }
 
     @Test
@@ -160,7 +166,7 @@ class CartServiceTest {
                 .get(0)
                 .id;
 
-        CartResponse response = cartService.removeItem(cartId, itemId);
+        CartResponse response = cartService.removeItem(cartId, itemId, ADMIN);
 
         assertTrue(response.items().isEmpty());
         assertEquals(new Money(BigDecimal.ZERO, "BRL"), response.totalAmount());
@@ -171,7 +177,7 @@ class CartServiceTest {
     void abandonCart_activeCart_transitionsToAbandoned() {
         Long cartId = persistCart(CartStatus.ACTIVE);
 
-        cartService.abandonCart(cartId);
+        cartService.abandonCart(cartId, ADMIN);
 
         assertEquals(CartStatus.ABANDONED, cartRepository.findById(cartId).status);
     }
@@ -181,13 +187,13 @@ class CartServiceTest {
     void abandonCart_alreadyAbandoned_throwsIllegalStateException() {
         Long cartId = persistCart(CartStatus.ABANDONED);
 
-        assertThrows(IllegalStateException.class, () -> cartService.abandonCart(cartId));
+        assertThrows(IllegalStateException.class, () -> cartService.abandonCart(cartId, ADMIN));
     }
 
     @Test
     @TestTransaction
     void abandonCart_notFound_throwsNoSuchElementException() {
-        assertThrows(NoSuchElementException.class, () -> cartService.abandonCart(Long.MAX_VALUE));
+        assertThrows(NoSuchElementException.class, () -> cartService.abandonCart(Long.MAX_VALUE, ADMIN));
     }
 
     @Test
