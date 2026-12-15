@@ -17,6 +17,9 @@ import java.util.Set;
  * a confirmation that went unanswered may well have been applied, and releasing stock that was
  * already consumed would be a worse lie than admitting the outcome is unknown.
  *
+ * <p>{@code AWAITING_PAYMENT} is a payment that was started and waits for the customer to pay it, a
+ * Pix for instance. It can reach the same exits as {@code PROCESS_PAYMENT} for the same reasons.
+ *
  * <p>{@code PROCESS_PAYMENT} can reach both. A declined payment is a known outcome and
  * compensates, but a payment that went unanswered may have charged the customer, and there is
  * no refund step to undo that, so giving up on it is {@code ABANDONED} as well.
@@ -25,6 +28,7 @@ import java.util.Set;
 public enum OrderSagaStep {
     RESERVE_STOCK,
     PROCESS_PAYMENT,
+    AWAITING_PAYMENT,
     CONFIRM_STOCK,
     COMPENSATING,
     COMPLETED,
@@ -34,7 +38,8 @@ public enum OrderSagaStep {
 
     private static final Map<OrderSagaStep, Set<OrderSagaStep>> TRANSITIONS = Map.of(
             RESERVE_STOCK, EnumSet.of(PROCESS_PAYMENT, COMPENSATING, FAILED),
-            PROCESS_PAYMENT, EnumSet.of(CONFIRM_STOCK, COMPENSATING, ABANDONED),
+            PROCESS_PAYMENT, EnumSet.of(AWAITING_PAYMENT, CONFIRM_STOCK, COMPENSATING, ABANDONED),
+            AWAITING_PAYMENT, EnumSet.of(CONFIRM_STOCK, COMPENSATING, ABANDONED),
             CONFIRM_STOCK, EnumSet.of(COMPLETED, ABANDONED),
             COMPENSATING, EnumSet.of(COMPENSATED, ABANDONED),
             COMPLETED, EnumSet.noneOf(OrderSagaStep.class),

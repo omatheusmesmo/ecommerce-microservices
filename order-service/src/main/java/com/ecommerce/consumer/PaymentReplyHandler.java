@@ -2,6 +2,7 @@ package com.ecommerce.consumer;
 
 import com.ecommerce.entity.ProcessedEvent;
 import com.ecommerce.event.PaymentDeclinedEvent;
+import com.ecommerce.event.PaymentPendingEvent;
 import com.ecommerce.event.PaymentReplyEvent;
 import com.ecommerce.saga.OrderSagaOrchestrator;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -42,6 +43,15 @@ public class PaymentReplyHandler {
             case PaymentReplyConsumer.PAYMENT_APPROVED ->
                 orchestrator.onPaymentApproved(
                         objectMapper.readValue(payload, PaymentReplyEvent.class).orderId());
+            case PaymentReplyConsumer.PAYMENT_PENDING -> {
+                PaymentPendingEvent pending = objectMapper.readValue(payload, PaymentPendingEvent.class);
+                orchestrator.onPaymentPending(
+                        pending.orderId(),
+                        pending.chargeId(),
+                        pending.brCode(),
+                        pending.qrCodeBase64(),
+                        pending.expiresAt());
+            }
             case PaymentReplyConsumer.PAYMENT_DECLINED -> {
                 PaymentDeclinedEvent declined = objectMapper.readValue(payload, PaymentDeclinedEvent.class);
                 orchestrator.onPaymentDeclined(declined.orderId(), declined.reason());
