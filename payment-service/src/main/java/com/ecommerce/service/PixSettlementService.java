@@ -1,6 +1,7 @@
 package com.ecommerce.service;
 
 import com.ecommerce.entity.Payment;
+import com.ecommerce.entity.PaymentMethod;
 import com.ecommerce.entity.PaymentStatus;
 import com.ecommerce.entity.ProcessedEvent;
 import com.ecommerce.gateway.PixStatusChecker;
@@ -34,6 +35,7 @@ public class PixSettlementService {
     private static final Logger LOG = Logger.getLogger(PixSettlementService.class);
     static final String EXPIRED_REASON = "The Pix expired before it was paid";
     static final String CARD_EXPIRED_REASON = "The card was not paid in time";
+    static final String UNKNOWN_CHARGE_METRIC = "payment.paid.unknown.charge";
     static final String PAID_AFTER_DECLINE_METRIC = "payment.paid.after.decline";
 
     private final PaymentEventPublisher eventPublisher;
@@ -58,7 +60,7 @@ public class PixSettlementService {
      * pending, changes nothing.
      */
     @Transactional
-    public void confirmPaid(String webhookEventId, String chargeId) {
+    public void confirmPaid(String webhookEventId, String chargeId, String orderId) {
         if (ProcessedEvent.alreadyProcessed(webhookEventId)) {
             LOG.debugf("Webhook event %s already processed", webhookEventId);
             return;
@@ -69,10 +71,38 @@ public class PixSettlementService {
                 .withLock(LockModeType.PESSIMISTIC_WRITE)
                 .firstResult();
         if (payment == null) {
-            LOG.warnf("Webhook event %s is for an unknown charge %s", webhookEventId, chargeId);
+            payment = cardOfOrder(orderId);
+        }
+        if (payment == null) {
+            meterRegistry.counter(UNKNOWN_CHARGE_METRIC).increment();
+            LOG.errorf(
+                    "Webhook event %s is for charge %s, which no payment knows: if it was paid, it must be refunded",
+                    webhookEventId, chargeId);
             return;
         }
+        if (payment.providerChargeId == null) {
+            payment.providerChargeId = chargeId;
+        }
         approveIfPending(payment);
+    }
+
+    /**
+     * The card payment the metadata of a charge points to, for a charge whose id was never stored
+     * because the gateway did not answer. Only a card payment that no charge is recorded for is
+     * accepted, and the metadata is ours, sent when the card was charged.
+     */
+    private Payment cardOfOrder(String orderId) {
+        if (orderId == null) {
+            return null;
+        }
+        try {
+            Payment payment = Payment.findById(Long.parseLong(orderId), LockModeType.PESSIMISTIC_WRITE);
+            return payment != null && payment.method == PaymentMethod.CARD && payment.providerChargeId == null
+                    ? payment
+                    : null;
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     /** Settles every pending Pix whose time ran out, grace included, and returns how many changed. */
@@ -109,6 +139,12 @@ public class PixSettlementService {
             eventPublisher.publish(PaymentOutcomes.of(payment));
             LOG.infof("Payment for order %d expired before a card was charged", payment.orderId);
             return true;
+        }
+        if (payment.method == PaymentMethod.CARD) {
+            LOG.warnf(
+                    "Card charge %s of order %d is still unconfirmed, leaving the payment pending for its webhook",
+                    payment.providerChargeId, payment.orderId);
+            return false;
         }
         String status = statusChecker.statusOf(payment.providerChargeId);
         switch (status) {

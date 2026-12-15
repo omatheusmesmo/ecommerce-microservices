@@ -66,7 +66,12 @@ public class AbacatePayWebhookResource {
             if (eventId == null || chargeId == null) {
                 return Response.status(Response.Status.BAD_REQUEST).build();
             }
-            settlement.confirmPaid(eventId, chargeId);
+            String orderId = event.path("data")
+                    .path("transparent")
+                    .path("metadata")
+                    .path("orderId")
+                    .asText(null);
+            settlement.confirmPaid(eventId, chargeId, orderId);
         } else {
             LOG.debugf("Ignoring AbacatePay event %s", type);
         }

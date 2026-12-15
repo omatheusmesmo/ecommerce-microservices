@@ -47,7 +47,10 @@ class CardPaymentResourceTest {
                 .statusCode(200)
                 .header("Referrer-Policy", "no-referrer")
                 .header("Cache-Control", "no-store")
-                .header("Content-Security-Policy", containsString("script-src 'self' https://abacatepay.com"))
+                .header("Content-Security-Policy", containsString("frame-ancestors 'none'"))
+                .header(
+                        "Content-Security-Policy-Report-Only",
+                        containsString("script-src 'self' https://abacatepay.com"))
                 .body(containsString("abacatepay.js"))
                 .body(not(containsString("<script>")));
     }

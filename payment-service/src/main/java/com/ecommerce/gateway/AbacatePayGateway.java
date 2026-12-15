@@ -80,7 +80,12 @@ public class AbacatePayGateway implements PaymentGateway {
      */
     @Override
     public ChargeResult chargeCard(long orderId, BigDecimal amount, String currency, CardPayment card) {
-        long cents = toCents(amount, currency);
+        long cents;
+        try {
+            cents = toCents(amount, currency);
+        } catch (ArithmeticException | NullPointerException | IllegalArgumentException e) {
+            return new ChargeResult.Declined("Invalid amount or currency");
+        }
         if (cents < MINIMUM_CENTS) {
             return new ChargeResult.Declined("Amount below the minimum of R$ 1.00");
         }

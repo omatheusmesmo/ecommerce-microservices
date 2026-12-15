@@ -35,11 +35,20 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 public class CardPaymentResource {
 
     private static final String PAGE = "/payment/pay.html";
-    private static final String CONTENT_SECURITY_POLICY =
-            "default-src 'none'; script-src 'self' https://abacatepay.com;"
-                    + " style-src 'self'; img-src 'self' data: https:; connect-src 'self';"
-                    + " frame-src https://abacatepay.com https://*.abacatepay.com; base-uri 'none'; form-action 'none';"
-                    + " frame-ancestors 'none'";
+    /** Directives that need to know nothing about AbacatePay, so they are safe to enforce. */
+    private static final String ENFORCED_POLICY =
+            "base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'";
+
+    /**
+     * The policy the page is meant to run under. abacatepay.js loads the card provider from
+     * pkgs.rinne.com.br and calls api.abacatepay.com; where its card iframe and the 3DS window
+     * come from is not documented, so this is reported rather than enforced until it has run in a
+     * browser against the real API.
+     */
+    private static final String REPORTED_POLICY = "default-src 'none'; script-src 'self' https://abacatepay.com"
+            + " https://assets.abacatepay.com https://pkgs.rinne.com.br; style-src 'self';"
+            + " img-src 'self' data: https:; connect-src 'self' https://api.abacatepay.com;"
+            + " frame-src https://*.abacatepay.com https://*.rinne.com.br";
 
     private final PaymentService paymentService;
     private final String publicKey;
@@ -57,7 +66,8 @@ public class CardPaymentResource {
     public Response page(@PathParam("token") String token) throws IOException {
         try (InputStream page = getClass().getResourceAsStream(PAGE)) {
             return Response.ok(new String(page.readAllBytes(), StandardCharsets.UTF_8))
-                    .header("Content-Security-Policy", CONTENT_SECURITY_POLICY)
+                    .header("Content-Security-Policy", ENFORCED_POLICY)
+                    .header("Content-Security-Policy-Report-Only", REPORTED_POLICY)
                     .header("Referrer-Policy", "no-referrer")
                     .header("Cache-Control", "no-store")
                     .header("X-Content-Type-Options", "nosniff")
