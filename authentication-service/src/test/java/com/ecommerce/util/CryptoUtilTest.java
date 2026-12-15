@@ -1,6 +1,7 @@
 package com.ecommerce.util;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -41,5 +42,19 @@ class CryptoUtilTest {
         String token = "some-refresh-token";
 
         assertEquals(CryptoUtil.hashToken(token), CryptoUtil.hashToken(token));
+    }
+
+    @Test
+    void stableSubject_isTheSameForTheSameUserEveryTime() {
+        assertEquals(CryptoUtil.stableSubject("4217"), CryptoUtil.stableSubject("4217"));
+    }
+
+    @Test
+    void stableSubject_differsBetweenUsersAndDoesNotRevealTheUserId() {
+        String first = CryptoUtil.stableSubject("4217");
+        String second = CryptoUtil.stableSubject("4218");
+
+        assertNotEquals(first, second);
+        assertFalse(first.contains("4217"));
     }
 }
