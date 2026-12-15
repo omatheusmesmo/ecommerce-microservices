@@ -5,4 +5,4 @@ import java.math.BigDecimal;
 
 /** Asks the payment-service to charge an order. The order id keys the payment. */
 @RegisterForReflection
-public record ProcessPaymentCommand(long orderId, BigDecimal amount, String currency) {}
+public record ProcessPaymentCommand(long orderId, BigDecimal amount, String currency, String method) {}

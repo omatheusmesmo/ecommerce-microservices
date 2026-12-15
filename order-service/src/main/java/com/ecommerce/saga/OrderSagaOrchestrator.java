@@ -84,7 +84,7 @@ public class OrderSagaOrchestrator {
     }
 
     /**
-     * A payment that waits for the customer, a Pix for instance. The step gets a deadline past the
+     * A payment that waits for the customer, a Pix or a card page. The step gets a deadline past the
      * moment the Pix expires, since the payment-service declines it then, and the Pix is kept on the
      * order for the customer to pay. A repeat of the same announcement, which the payment-service
      * makes when a command is re-sent, only refreshes what is stored, and one that arrives after the
@@ -92,7 +92,12 @@ public class OrderSagaOrchestrator {
      */
     @Transactional
     public void onPaymentPending(
-            Long orderId, String chargeId, String brCode, String qrCodeBase64, LocalDateTime expiresAt) {
+            Long orderId,
+            String chargeId,
+            String brCode,
+            String qrCodeBase64,
+            String paymentUrl,
+            LocalDateTime expiresAt) {
         OrderSaga saga = OrderSaga.findByOrderId(orderId).orElseThrow(() -> noSaga(orderId));
         if (saga.currentStep == OrderSagaStep.PROCESS_PAYMENT) {
             saga.advanceTo(OrderSagaStep.AWAITING_PAYMENT, expiresAt.plus(paymentMargin));
@@ -101,7 +106,7 @@ public class OrderSagaOrchestrator {
             LOG.infof("Ignoring a stale pending payment for order %d at step %s", orderId, saga.currentStep);
             return;
         }
-        requireOrder(orderId).awaitPayment(chargeId, brCode, qrCodeBase64, expiresAt);
+        requireOrder(orderId).awaitPayment(chargeId, brCode, qrCodeBase64, paymentUrl, expiresAt);
     }
 
     @Transactional

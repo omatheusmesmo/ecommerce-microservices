@@ -37,8 +37,15 @@ public class Order extends PanacheEntity {
     @Column(length = 64)
     public String ownerSubject;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
+    public PaymentMethod paymentMethod = PaymentMethod.PIX;
+
     @Column(length = 100)
     public String paymentChargeId;
+
+    @Column(columnDefinition = "TEXT")
+    public String paymentUrl;
 
     @Column(columnDefinition = "TEXT")
     public String paymentBrCode;
@@ -136,11 +143,16 @@ public class Order extends PanacheEntity {
         this.totalAmount = subtotal.add(this.shippingCost);
     }
 
-    /** Records the Pix the customer has to pay, as announced by the payment-service. */
-    public void awaitPayment(String chargeId, String brCode, String qrCodeBase64, LocalDateTime expiresAt) {
+    /**
+     * Records what the customer has to pay, as announced by the payment-service: the Pix code and
+     * QR code, or the link of the page where a card is entered.
+     */
+    public void awaitPayment(
+            String chargeId, String brCode, String qrCodeBase64, String paymentUrl, LocalDateTime expiresAt) {
         this.paymentChargeId = chargeId;
         this.paymentBrCode = brCode;
         this.paymentQrCodeBase64 = qrCodeBase64;
+        this.paymentUrl = paymentUrl;
         this.paymentExpiresAt = expiresAt;
     }
 

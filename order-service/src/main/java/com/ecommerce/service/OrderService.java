@@ -5,6 +5,7 @@ import com.ecommerce.dto.OrderResponse;
 import com.ecommerce.entity.Order;
 import com.ecommerce.entity.OrderItem;
 import com.ecommerce.entity.OrderStatus;
+import com.ecommerce.entity.PaymentMethod;
 import com.ecommerce.outbox.OrderEventPublisher;
 import com.ecommerce.repository.OrderRepository;
 import com.ecommerce.saga.OrderSagaOrchestrator;
@@ -56,6 +57,7 @@ public class OrderService {
         Order order = new Order(request.customerName(), request.customerEmail());
         order.idempotencyKey = key;
         order.ownerSubject = ownerSubject;
+        order.paymentMethod = PaymentMethod.from(request.paymentMethod());
         order.shippingCost = request.shippingCost();
         order.shippingAddress = request.shippingAddress();
         order.billingAddress = request.billingAddress() != null ? request.billingAddress() : request.shippingAddress();

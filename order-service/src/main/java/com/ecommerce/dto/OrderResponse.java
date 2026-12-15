@@ -20,7 +20,7 @@ public record OrderResponse(
         List<OrderItemResponse> items,
         LocalDateTime createdAt,
         LocalDateTime updatedAt,
-        @JsonInclude(JsonInclude.Include.NON_NULL) PixPaymentResponse payment) {
+        @JsonInclude(JsonInclude.Include.NON_NULL) PendingPaymentResponse payment) {
     public static OrderResponse from(Order order) {
         return new OrderResponse(
                 order.id,
@@ -37,8 +37,8 @@ public record OrderResponse(
                 pendingPaymentOf(order));
     }
 
-    private static PixPaymentResponse pendingPaymentOf(Order order) {
-        return order.status == OrderStatus.PENDING ? PixPaymentResponse.from(order) : null;
+    private static PendingPaymentResponse pendingPaymentOf(Order order) {
+        return order.status == OrderStatus.PENDING ? PendingPaymentResponse.from(order) : null;
     }
 
     public static OrderResponse fromWithoutItems(Order order) {

@@ -13,6 +13,7 @@ import com.ecommerce.entity.OrderSaga;
 import com.ecommerce.entity.OrderSagaStep;
 import com.ecommerce.entity.OrderStatus;
 import com.ecommerce.entity.OutboxEvent;
+import com.ecommerce.entity.PaymentMethod;
 import com.ecommerce.outbox.OrderCommandPublisher;
 import com.ecommerce.repository.OrderRepository;
 import com.ecommerce.valueobject.Money;
@@ -55,7 +56,7 @@ class OrderSagaAwaitingPaymentTest {
     }
 
     private void pix(Long orderId, LocalDateTime expiresAt) {
-        orchestrator.onPaymentPending(orderId, "pix_char_1", "00020126", "data:image/png", expiresAt);
+        orchestrator.onPaymentPending(orderId, "pix_char_1", "00020126", "data:image/png", null, expiresAt);
     }
 
     @Test
@@ -183,5 +184,48 @@ class OrderSagaAwaitingPaymentTest {
         assertEquals(OrderSagaStep.ABANDONED, saga.currentStep);
         assertFalse(saga.currentStep.canTransitionTo(OrderSagaStep.COMPLETED));
         assertNotNull(saga.failureReason);
+    }
+
+    @Test
+    @TestTransaction
+    void aCardOrder_asksThePaymentServiceForACardAndShowsTheLinkOfThePaymentPage() {
+        Order order = new Order("Jane Doe", "jane@example.com");
+        order.addItem(new OrderItem("product-1", "Product One", 3, new Money(new BigDecimal("50.00"), "BRL")));
+        order.calculateTotal();
+        order.paymentMethod = PaymentMethod.CARD;
+        orderRepository.persist(order);
+        orchestrator.start(order);
+        orchestrator.onStockReserved(order.id);
+
+        OutboxEvent command = OutboxEvent.<OutboxEvent>find(
+                        "aggregateType = ?1 and aggregateId = ?2 and eventType = ?3",
+                        "OrderCommand",
+                        order.id.toString(),
+                        OrderCommandPublisher.PROCESS_PAYMENT)
+                .firstResult();
+        assertTrue(command.payload.contains("\"method\":\"CARD\""), command.payload);
+
+        orchestrator.onPaymentPending(
+                order.id,
+                null,
+                null,
+                null,
+                "https://pay.example.com/pay/secret-token",
+                LocalDateTime.now().plusMinutes(10));
+
+        OrderResponse response = OrderResponse.from(order);
+        assertEquals("CARD", response.payment().method());
+        assertEquals(
+                "https://pay.example.com/pay/secret-token", response.payment().paymentUrl());
+        assertNull(response.payment().brCode());
+        assertEquals(OrderSagaStep.AWAITING_PAYMENT, sagaOf(order.id).currentStep);
+    }
+
+    @Test
+    @TestTransaction
+    void anOrderWithoutAPaymentMethod_isPaidWithAPix() {
+        Order order = orderWaitingForPayment();
+
+        assertEquals(PaymentMethod.PIX, order.paymentMethod);
     }
 }

@@ -7,6 +7,7 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 
@@ -27,4 +28,18 @@ public record CreateOrderRequest(
         @NotNull(message = "Shipping address is required") @Valid
         Address shippingAddress,
 
-        @Valid Address billingAddress) {}
+        @Valid Address billingAddress,
+
+        @Pattern(regexp = "(?i)PIX|CARD", message = "Payment method must be PIX or CARD")
+        String paymentMethod) {
+
+    public CreateOrderRequest(
+            String customerName,
+            String customerEmail,
+            List<OrderItemRequest> items,
+            Money shippingCost,
+            Address shippingAddress,
+            Address billingAddress) {
+        this(customerName, customerEmail, items, shippingCost, shippingAddress, billingAddress, null);
+    }
+}
