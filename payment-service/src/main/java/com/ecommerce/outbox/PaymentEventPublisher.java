@@ -2,6 +2,7 @@ package com.ecommerce.outbox;
 
 import com.ecommerce.event.PaymentApprovedEvent;
 import com.ecommerce.event.PaymentDeclinedEvent;
+import com.ecommerce.event.PaymentPendingEvent;
 import com.ecommerce.service.PaymentOutcome;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -14,6 +15,7 @@ import jakarta.inject.Inject;
 @ApplicationScoped
 public class PaymentEventPublisher {
 
+    public static final String PAYMENT_PENDING = "PaymentPending";
     public static final String PAYMENT_APPROVED = "PaymentApproved";
     public static final String PAYMENT_DECLINED = "PaymentDeclined";
 
@@ -28,6 +30,12 @@ public class PaymentEventPublisher {
 
     public void publish(PaymentOutcome outcome) {
         switch (outcome) {
+            case PaymentOutcome.Pending(long orderId, var chargeId, var brCode, var qrCodeBase64, var expiresAt) ->
+                outboxWriter.write(
+                        AGGREGATE_TYPE,
+                        orderId,
+                        PAYMENT_PENDING,
+                        new PaymentPendingEvent(orderId, chargeId, brCode, qrCodeBase64, expiresAt));
             case PaymentOutcome.Approved(long orderId, var amount, var currency) ->
                 outboxWriter.write(
                         AGGREGATE_TYPE, orderId, PAYMENT_APPROVED, new PaymentApprovedEvent(orderId, amount, currency));
