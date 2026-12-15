@@ -1,6 +1,7 @@
 package com.ecommerce.outbox;
 
 import com.ecommerce.command.ConfirmStockReservationCommand;
+import com.ecommerce.command.ProcessPaymentCommand;
 import com.ecommerce.command.ReleaseStockCommand;
 import com.ecommerce.command.ReserveStockCommand;
 import com.ecommerce.entity.Order;
@@ -18,6 +19,7 @@ import java.util.List;
 public class OrderCommandPublisher {
 
     public static final String RESERVE_STOCK = "ReserveStock";
+    public static final String PROCESS_PAYMENT = "ProcessPayment";
     public static final String CONFIRM_STOCK_RESERVATION = "ConfirmStockReservation";
     public static final String RELEASE_STOCK = "ReleaseStock";
 
@@ -36,6 +38,14 @@ public class OrderCommandPublisher {
                 .toList();
 
         outboxWriter.write(AGGREGATE_TYPE, order.id, RESERVE_STOCK, new ReserveStockCommand(order.id, items));
+    }
+
+    public void processPayment(Order order) {
+        outboxWriter.write(
+                AGGREGATE_TYPE,
+                order.id,
+                PROCESS_PAYMENT,
+                new ProcessPaymentCommand(order.id, order.totalAmount.amount(), order.totalAmount.currency()));
     }
 
     public void confirmStockReservation(Long orderId) {
