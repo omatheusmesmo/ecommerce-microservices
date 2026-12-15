@@ -33,6 +33,7 @@ public class PixSettlementService {
 
     private static final Logger LOG = Logger.getLogger(PixSettlementService.class);
     static final String EXPIRED_REASON = "The Pix expired before it was paid";
+    static final String CARD_EXPIRED_REASON = "The card was not paid in time";
     static final String PAID_AFTER_DECLINE_METRIC = "payment.paid.after.decline";
 
     private final PaymentEventPublisher eventPublisher;
@@ -101,6 +102,13 @@ public class PixSettlementService {
         Payment payment = Payment.findById(orderId, LockModeType.PESSIMISTIC_WRITE);
         if (payment == null || payment.status != PaymentStatus.PENDING) {
             return false;
+        }
+        if (payment.providerChargeId == null) {
+            payment.status = PaymentStatus.DECLINED;
+            payment.declineReason = CARD_EXPIRED_REASON;
+            eventPublisher.publish(PaymentOutcomes.of(payment));
+            LOG.infof("Payment for order %d expired before a card was charged", payment.orderId);
+            return true;
         }
         String status = statusChecker.statusOf(payment.providerChargeId);
         switch (status) {

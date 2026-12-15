@@ -6,6 +6,7 @@ import com.ecommerce.event.PaymentPendingEvent;
 import com.ecommerce.service.PaymentOutcome;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 /**
  * Announces a payment outcome through the outbox, in the caller's transaction, so the
@@ -23,19 +24,42 @@ public class PaymentEventPublisher {
 
     private final OutboxWriter outboxWriter;
 
+    private final String publicBaseUrl;
+
     @Inject
-    public PaymentEventPublisher(OutboxWriter outboxWriter) {
+    public PaymentEventPublisher(
+            OutboxWriter outboxWriter, @ConfigProperty(name = "payment.public-base-url") String publicBaseUrl) {
         this.outboxWriter = outboxWriter;
+        this.publicBaseUrl =
+                publicBaseUrl.endsWith("/") ? publicBaseUrl.substring(0, publicBaseUrl.length() - 1) : publicBaseUrl;
+    }
+
+    private String paymentUrl(String payToken) {
+        return payToken == null ? null : publicBaseUrl + "/pay/" + payToken;
     }
 
     public void publish(PaymentOutcome outcome) {
         switch (outcome) {
-            case PaymentOutcome.Pending(long orderId, var chargeId, var brCode, var qrCodeBase64, var expiresAt) ->
+            case PaymentOutcome.Pending(
+                    long orderId,
+                    var method,
+                    var chargeId,
+                    var brCode,
+                    var qrCodeBase64,
+                    var payToken,
+                    var expiresAt) ->
                 outboxWriter.write(
                         AGGREGATE_TYPE,
                         orderId,
                         PAYMENT_PENDING,
-                        new PaymentPendingEvent(orderId, chargeId, brCode, qrCodeBase64, expiresAt));
+                        new PaymentPendingEvent(
+                                orderId,
+                                method.name(),
+                                chargeId,
+                                brCode,
+                                qrCodeBase64,
+                                paymentUrl(payToken),
+                                expiresAt));
             case PaymentOutcome.Approved(long orderId, var amount, var currency) ->
                 outboxWriter.write(
                         AGGREGATE_TYPE, orderId, PAYMENT_APPROVED, new PaymentApprovedEvent(orderId, amount, currency));

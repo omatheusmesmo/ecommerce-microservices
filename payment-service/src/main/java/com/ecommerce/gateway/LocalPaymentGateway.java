@@ -28,4 +28,9 @@ public class LocalPaymentGateway implements PaymentGateway {
         }
         return new ChargeResult.Approved();
     }
+
+    @Override
+    public ChargeResult chargeCard(long orderId, BigDecimal amount, String currency, CardPayment card) {
+        return charge(new ProcessPaymentCommand(orderId, amount, currency));
+    }
 }

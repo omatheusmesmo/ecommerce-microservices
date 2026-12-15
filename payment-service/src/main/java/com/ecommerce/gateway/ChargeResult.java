@@ -13,6 +13,9 @@ public sealed interface ChargeResult {
 
     record Declined(String reason) implements ChargeResult {}
 
+    /** A card cannot be charged until the customer enters it on the payment page. */
+    record AwaitingCard() implements ChargeResult {}
+
     record Pending(String chargeId, String brCode, String qrCodeBase64, LocalDateTime expiresAt)
             implements ChargeResult {}
 }

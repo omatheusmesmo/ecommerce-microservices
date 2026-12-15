@@ -1,5 +1,6 @@
 package com.ecommerce.service;
 
+import com.ecommerce.entity.PaymentMethod;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
@@ -12,7 +13,14 @@ public sealed interface PaymentOutcome {
 
     long orderId();
 
-    record Pending(long orderId, String chargeId, String brCode, String qrCodeBase64, LocalDateTime expiresAt)
+    record Pending(
+            long orderId,
+            PaymentMethod method,
+            String chargeId,
+            String brCode,
+            String qrCodeBase64,
+            String payToken,
+            LocalDateTime expiresAt)
             implements PaymentOutcome {}
 
     record Approved(long orderId, BigDecimal amount, String currency) implements PaymentOutcome {}

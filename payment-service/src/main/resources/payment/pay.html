@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Pagamento com cartão</title>
+<link rel="stylesheet" href="/assets/pay.css">
+<script src="https://abacatepay.com/abacatepay.js"></script>
+<script src="/assets/pay.js" defer></script>
+</head>
+<body>
+<main>
+  <h1>Pagamento com cartão</h1>
+  <p id="total" aria-live="polite">Carregando...</p>
+  <form id="form" hidden>
+    <label>Nome completo <input id="name" autocomplete="name" required maxlength="120"></label>
+    <label>E-mail <input id="email" type="email" autocomplete="email" required maxlength="160"></label>
+    <label>CPF ou CNPJ <input id="taxId" inputmode="numeric" required maxlength="18"></label>
+    <label>Celular <input id="cellphone" type="tel" autocomplete="tel" required maxlength="20"></label>
+    <label>Parcelas <select id="installments"></select></label>
+    <div id="card"></div>
+    <button id="pay" type="submit">Pagar</button>
+  </form>
+  <p id="message" role="status" aria-live="polite"></p>
+</main>
+</body>
+</html>

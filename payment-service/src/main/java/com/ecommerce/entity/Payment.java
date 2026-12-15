@@ -36,8 +36,18 @@ public class Payment extends PanacheEntityBase {
     @Column(length = 255)
     public String declineReason;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
+    public PaymentMethod method = PaymentMethod.PIX;
+
     @Column(length = 100)
     public String providerChargeId;
+
+    /** The secret in the link of the card payment page; whoever holds it can pay this order. */
+    @Column(length = 64)
+    public String payToken;
+
+    public int cardAttempts;
 
     @Column(columnDefinition = "TEXT")
     public String brCode;
@@ -76,6 +86,15 @@ public class Payment extends PanacheEntityBase {
         payment.providerChargeId = chargeId;
         payment.brCode = brCode;
         payment.qrCodeBase64 = qrCodeBase64;
+        payment.expiresAt = expiresAt;
+        return payment;
+    }
+
+    public static Payment awaitingCard(
+            long orderId, BigDecimal amount, String currency, String payToken, LocalDateTime expiresAt) {
+        Payment payment = new Payment(orderId, PaymentStatus.PENDING, amount, currency, null);
+        payment.method = PaymentMethod.CARD;
+        payment.payToken = payToken;
         payment.expiresAt = expiresAt;
         return payment;
     }
