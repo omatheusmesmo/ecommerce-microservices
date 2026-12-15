@@ -590,6 +590,44 @@ services:
           memory: 256M
 
   # ========================================
+  # MCP SERVICE
+  # ========================================
+  mcp-service:
+    build:
+      context: ./mcp-service
+      dockerfile: src/main/docker/Dockerfile.native-micro-multistage
+    image: ecommerce/mcp-service:native-micro
+    container_name: ecommerce-mcp-service
+    ports:
+      - "8086:8080"
+    environment:
+      PRODUCT_SERVICE_URL: http://product-service:8080
+      ORDER_SERVICE_URL: http://order-service:8080
+      JWT_PUBLIC_KEY_LOCATION: /work/publicKey.pem
+      QUARKUS_LOG_CONSOLE_JSON_ENABLED: ${LOG_JSON_ENABLED}
+      QUARKUS_LOG_LEVEL: ${LOG_LEVEL}
+      QUARKUS_HTTP_PORT: 8080
+      QUARKUS_HTTP_HOST: 0.0.0.0
+    volumes:
+      - ./publicKey.pem:/work/publicKey.pem:ro
+    networks:
+      - ecommerce-network
+    depends_on:
+      product-service:
+        condition: service_started
+      order-service:
+        condition: service_started
+    restart: on-failure
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+        reservations:
+          cpus: '0.25'
+          memory: 128M
+
+  # ========================================
   # PRODUCT SERVICE
   # ========================================
   product-service:

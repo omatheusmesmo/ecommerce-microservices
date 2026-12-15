@@ -2,7 +2,7 @@
 
 # Services Configuration
 INFRA_SERVICES="zookeeper kafka kafka-init postgres postgres-auth postgres-payment mongodb redis prometheus grafana jaeger"
-APP_SERVICES="authentication-service product-service order-service payment-service notification-service"
+APP_SERVICES="authentication-service product-service order-service payment-service mcp-service notification-service"
 
 show_help() {
     echo "Usage: ./sequential-up.sh [up] [--build]"
