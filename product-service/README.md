@@ -102,7 +102,7 @@ export QUARKUS_MONGODB_CONNECTION_STRING=mongodb://your-mongo-host:27017
 export QUARKUS_MONGODB_DATABASE=your-database
 export QUARKUS_REDIS_HOSTS=redis://your-redis-host:6379
 export KAFKA_BOOTSTRAP_SERVERS=your-kafka-host:9092
-./mvnw package -Dquarkus.package.type=uber-jar
+./mvnw package -Dquarkus.package.jar.type=uber-jar
 java -jar target/*-runner.jar
 ```
 
@@ -130,7 +130,7 @@ java -jar target/quarkus-app/quarkus-run.jar
 
 ### Uber JAR
 ```bash
-./mvnw package -Dquarkus.package.type=uber-jar
+./mvnw package -Dquarkus.package.jar.type=uber-jar
 java -jar target/*-runner.jar
 ```
 

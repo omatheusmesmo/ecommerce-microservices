@@ -3,13 +3,13 @@ package com.ecommerce.consumer;
 import com.ecommerce.event.TokenConfirmationEvent;
 import com.ecommerce.event.TokenUrlEvent;
 import com.ecommerce.service.NotificationService;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.smallrye.reactive.messaging.annotations.Blocking;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.eclipse.microprofile.reactive.messaging.Incoming;
 import org.jboss.logging.Logger;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 @ApplicationScoped
 public class AuthenticationEventConsumer {

@@ -1,11 +1,11 @@
 package com.ecommerce.outbox;
 
 import com.ecommerce.entity.OutboxEvent;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.jboss.logging.Logger;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Writes a row to the outbox table in the caller's transaction, so a state change and the
@@ -29,7 +29,7 @@ public class OutboxWriter {
         String json;
         try {
             json = objectMapper.writeValueAsString(payload);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("Cannot serialize " + eventType + " for order " + aggregateId, e);
         }
 

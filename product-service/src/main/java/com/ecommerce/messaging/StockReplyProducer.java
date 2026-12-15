@@ -4,8 +4,6 @@ import com.ecommerce.event.StockConfirmedEvent;
 import com.ecommerce.event.StockRejectedEvent;
 import com.ecommerce.event.StockReleasedEvent;
 import com.ecommerce.event.StockReservedEvent;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.smallrye.reactive.messaging.kafka.api.OutgoingKafkaRecordMetadata;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -17,6 +15,8 @@ import org.eclipse.microprofile.reactive.messaging.Channel;
 import org.eclipse.microprofile.reactive.messaging.Emitter;
 import org.eclipse.microprofile.reactive.messaging.Message;
 import org.jboss.logging.Logger;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Answers the order SAGA. Replies carry the same {@code eventId} and {@code eventType}
@@ -63,7 +63,7 @@ public class StockReplyProducer {
         String json;
         try {
             json = objectMapper.writeValueAsString(payload);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("Cannot serialize " + eventType + " for order " + orderId, e);
         }
 
