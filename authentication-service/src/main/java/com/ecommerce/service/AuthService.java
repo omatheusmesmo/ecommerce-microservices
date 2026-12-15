@@ -14,7 +14,6 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import java.time.Duration;
 import java.util.Set;
-import java.util.UUID;
 
 @ApplicationScoped
 public class AuthService {
@@ -68,9 +67,9 @@ public class AuthService {
         Set<String> groups = Set.of(user.role.toString());
         String encryptedEmail = CryptoUtil.encrypt(user.email);
         String encryptedUserId = CryptoUtil.encrypt(user.id.toString());
-        String opaqueSubject = UUID.randomUUID().toString();
+        String stableSubject = CryptoUtil.stableSubject(user.id.toString());
         return Jwt.issuer("authentication-service")
-                .subject(opaqueSubject)
+                .subject(stableSubject)
                 .claim("encrypted_email", encryptedEmail)
                 .claim("user_id_encrypted", encryptedUserId)
                 .groups(groups)
