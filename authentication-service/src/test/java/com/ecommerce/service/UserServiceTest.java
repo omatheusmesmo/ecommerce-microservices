@@ -27,6 +27,11 @@ class UserServiceTest {
     @Inject
     UserRepository userRepository;
 
+    /**
+     * Persists and flushes immediately. {@code @TestTransaction} flushes the session again before
+     * rolling back, and a service call that throws inside the test transaction leaves it
+     * rollback-only, so any insert still pending at that point can no longer get a connection.
+     */
     private Long persistUser(String email, Role role) {
         User user = new User();
         user.email = email;
@@ -35,6 +40,7 @@ class UserServiceTest {
         user.role = role;
         user.active = true;
         userRepository.persist(user);
+        userRepository.flush();
         return user.id;
     }
 

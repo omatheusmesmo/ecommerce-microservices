@@ -31,10 +31,16 @@ class CartServiceTest {
     @Inject
     CartRepository cartRepository;
 
+    /**
+     * Persists and flushes immediately. {@code @TestTransaction} flushes the session again before
+     * rolling back, and a service call that throws inside the test transaction leaves it
+     * rollback-only, so any insert still pending at that point can no longer get a connection.
+     */
     private Long persistCart(CartStatus status) {
         Cart cart = new Cart(CUSTOMER_EMAIL);
         cart.status = status;
         cartRepository.persist(cart);
+        cartRepository.flush();
         return cart.id;
     }
 
@@ -43,6 +49,7 @@ class CartServiceTest {
         cart.addItem(new CartItem(productId, "Gaming Chair", quantity, new Money(unitPrice, "BRL")));
         cart.calculateTotal();
         cartRepository.persist(cart);
+        cartRepository.flush();
         return cart.id;
     }
 
