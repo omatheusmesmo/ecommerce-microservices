@@ -60,6 +60,18 @@ class PaymentCommandConsumerTest {
     }
 
     @Test
+    void cancelPayment_declinesAPixThatWasStillPending() throws Exception {
+        long orderId = ORDER_IDS.incrementAndGet();
+        persistPending(orderId);
+
+        send("CancelPayment", orderId, "{\"orderId\":" + orderId + "}");
+
+        org.awaitility.Awaitility.await()
+                .atMost(java.time.Duration.ofSeconds(30))
+                .untilAsserted(() -> assertEquals(PaymentStatus.DECLINED, findPayment(orderId).status));
+    }
+
+    @Test
     void aStockCommandSharingTheTopicIsIgnored() throws Exception {
         long orderId = ORDER_IDS.incrementAndGet();
         long probe = ORDER_IDS.incrementAndGet();
@@ -81,6 +93,19 @@ class PaymentCommandConsumerTest {
         }
 
         assertTrue(dlqReceived(marker), "a command with no eventType header must land on the DLQ");
+    }
+
+    @Transactional
+    void persistPending(long orderId) {
+        Payment.pending(
+                        orderId,
+                        new java.math.BigDecimal("50.00"),
+                        "BRL",
+                        "pix_char_" + orderId,
+                        "code",
+                        "qr",
+                        java.time.LocalDateTime.now().plusMinutes(10))
+                .persist();
     }
 
     @Transactional
