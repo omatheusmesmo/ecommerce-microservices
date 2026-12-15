@@ -20,7 +20,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 @QuarkusTest
-@WithTestResource(ProductServiceStub.class)
+@WithTestResource(DownstreamServicesStub.class)
 class McpEndpointTest {
 
     private static final String LATEST_PROTOCOL_VERSION = "2026-07-28";
@@ -35,7 +35,9 @@ class McpEndpointTest {
 
     @BeforeEach
     void clearRecordedRequests() {
-        ProductServiceStub.authorizations().clear();
+        DownstreamServicesStub.authorizations().clear();
+        DownstreamServicesStub.orderBodies().clear();
+        DownstreamServicesStub.idempotencyKeys().clear();
     }
 
     private McpStreamableTestClient connectedClient() {
@@ -66,7 +68,7 @@ class McpEndpointTest {
     }
 
     @Test
-    void toolsList_exposesTheCatalogTools() {
+    void toolsList_exposesTheCatalogAndOrderTools() {
         McpStreamableTestClient client = connectedClient();
 
         client.when()
@@ -74,7 +76,14 @@ class McpEndpointTest {
                     Set<String> names =
                             page.tools().stream().map(tool -> tool.name()).collect(Collectors.toSet());
                     assertEquals(
-                            Set.of("list_products", "list_products_by_category", "get_product", "list_categories"),
+                            Set.of(
+                                    "list_products",
+                                    "list_products_by_category",
+                                    "get_product",
+                                    "list_categories",
+                                    "create_order",
+                                    "get_order",
+                                    "cancel_order"),
                             names);
                 })
                 .thenAssertResults();
@@ -89,12 +98,12 @@ class McpEndpointTest {
                 .toolsCall("list_products", Map.of("page", 0, "size", 10), response -> {
                     assertFalse(response.isError());
                     String body = ((TextContent) response.content().get(0)).text();
-                    assertTrue(body.contains(ProductServiceStub.PRODUCT_ID));
+                    assertTrue(body.contains(DownstreamServicesStub.PRODUCT_ID));
                     assertTrue(body.contains("Mechanical Keyboard"));
                 })
                 .thenAssertResults();
 
-        assertEquals(List.of("Bearer " + token), ProductServiceStub.authorizations());
+        assertEquals(List.of("Bearer " + token), DownstreamServicesStub.authorizations());
         client.disconnect();
     }
 
