@@ -24,6 +24,7 @@ public class AbacatePayStub implements QuarkusTestResourceLifecycleManager {
     private static final List<String> BODIES = new CopyOnWriteArrayList<>();
     private static volatile int status = 200;
     private static volatile String body = CHARGE_JSON;
+    private static volatile String checkedStatus = "PAID";
 
     private HttpServer server;
 
@@ -32,7 +33,12 @@ public class AbacatePayStub implements QuarkusTestResourceLifecycleManager {
         body = nextBody;
     }
 
+    static void checkedStatus(String status) {
+        checkedStatus = status;
+    }
+
     static void reset() {
+        checkedStatus = "PAID";
         answer(200, CHARGE_JSON);
         AUTHORIZATIONS.clear();
         BODIES.clear();
@@ -54,10 +60,23 @@ public class AbacatePayStub implements QuarkusTestResourceLifecycleManager {
             throw new IllegalStateException(e);
         }
         server.createContext("/v2/transparents/create", this::handle);
+        server.createContext("/v2/transparents/check", this::check);
         server.start();
         return Map.of(
                 "quarkus.rest-client.abacatepay.url",
                 "http://localhost:" + server.getAddress().getPort());
+    }
+
+    private void check(HttpExchange exchange) throws IOException {
+        AUTHORIZATIONS.add(exchange.getRequestHeaders().getFirst("Authorization"));
+        BODIES.add(exchange.getRequestURI().getQuery());
+        byte[] response = ("{\"data\":{\"id\":\"pix_char_abc123\",\"status\":\"" + checkedStatus
+                        + "\",\"expiresAt\":\"2030-01-01T12:10:00.000Z\"},\"error\":null,\"success\":true}")
+                .getBytes(StandardCharsets.UTF_8);
+        exchange.getResponseHeaders().add("Content-Type", "application/json");
+        exchange.sendResponseHeaders(200, response.length);
+        exchange.getResponseBody().write(response);
+        exchange.close();
     }
 
     private void handle(HttpExchange exchange) throws IOException {

@@ -38,7 +38,7 @@ public class AbacatePayWebhookResource {
     @POST
     @Consumes(MediaType.APPLICATION_JSON)
     public Response receive(
-            String rawBody,
+            byte[] rawBody,
             @HeaderParam("X-Webhook-Secret") String headerSecret,
             @QueryParam("webhookSecret") String querySecret,
             @HeaderParam("X-Webhook-Signature") String signature) {

@@ -96,6 +96,25 @@ class AbacatePayGatewayTest {
     }
 
     @Test
+    void statusChecker_readsTheChargeBackWithTheKeyAndTheChargeId() {
+        AbacatePayStub.checkedStatus("EXPIRED");
+
+        String status =
+                new AbacatePayStatusChecker(client, java.util.Optional.of("abc_dev_key")).statusOf("pix_char_abc123");
+
+        assertEquals("EXPIRED", status);
+        assertEquals("id=pix_char_abc123", AbacatePayStub.bodies().get(0));
+        assertEquals("Bearer abc_dev_key", AbacatePayStub.authorizations().get(0));
+    }
+
+    @Test
+    void statusChecker_withoutAKey_throws() {
+        assertThrows(
+                IllegalStateException.class,
+                () -> new AbacatePayStatusChecker(client, java.util.Optional.empty()).statusOf("pix_char_abc123"));
+    }
+
+    @Test
     void charge_whenTheAnswerHasNoCharge_throws() {
         AbacatePayStub.answer(200, "{\"data\":null,\"error\":null}");
 
