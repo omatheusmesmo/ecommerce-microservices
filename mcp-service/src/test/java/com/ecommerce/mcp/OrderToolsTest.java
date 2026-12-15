@@ -112,9 +112,30 @@ class OrderToolsTest {
 
     @Test
     void getOrder_whileWaitingForAPix_returnsTheCodeTheCustomerPaysWith() {
-        callTool("get_order", Map.of("orderId", 42), response -> {
+        callTool("get_order", Map.of("orderId", 43), response -> {
             assertTrue(text(response).contains("00020126-copy-and-paste"), () -> text(response));
         });
+    }
+
+    @Test
+    void getOrder_whileWaitingForACard_returnsTheLinkOfThePaymentPage() {
+        callTool("get_order", Map.of("orderId", 42), response -> {
+            assertTrue(text(response).contains("https://pay.example.com/pay/secret-token"), () -> text(response));
+        });
+    }
+
+    @Test
+    void createOrder_forwardsTheChosenPaymentMethodAndRejectsAnUnknownOne() {
+        Map<String, Object> card = new java.util.HashMap<>(orderArguments(DownstreamServicesStub.PRODUCT_ID, 1));
+        card.put("paymentMethod", "CARD");
+        callTool("create_order", card, response -> {
+            assertTrue(!response.isError(), () -> text(response));
+            assertTrue(DownstreamServicesStub.orderBodies().get(0).contains("\"paymentMethod\":\"CARD\""));
+        });
+
+        Map<String, Object> unknown = new java.util.HashMap<>(orderArguments(DownstreamServicesStub.PRODUCT_ID, 1));
+        unknown.put("paymentMethod", "BITCOIN");
+        callTool("create_order", unknown, response -> assertTrue(response.isError()));
     }
 
     @Test

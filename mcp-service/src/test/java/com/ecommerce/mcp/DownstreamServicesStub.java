@@ -29,7 +29,7 @@ public class DownstreamServicesStub implements QuarkusTestResourceLifecycleManag
 
     private static final String ORDER_JSON = """
             {"id":42,"customerName":"Ana Souza","customerEmail":"ana@example.com","status":"%s",\
-            "payment":{"brCode":"00020126-copy-and-paste","qrCodeBase64":"data:image/png;base64,AAAA","expiresAt":"2030-01-01T12:10:00"},\
+            "payment":{"method":"CARD","paymentUrl":"https://pay.example.com/pay/secret-token","expiresAt":"2030-01-01T12:10:00"},\
             "totalAmount":{"amount":430.00,"currency":"BRL"},"shippingCost":{"amount":0,"currency":"BRL"},\
             "items":[{"id":1,"productId":"%s","productName":"Mechanical Keyboard","quantity":2,\
             "unitPrice":{"amount":215.00,"currency":"BRL"},"subtotal":{"amount":430.00,"currency":"BRL"}}]}""";
@@ -88,6 +88,7 @@ public class DownstreamServicesStub implements QuarkusTestResourceLifecycleManag
         }
         orderServer.createContext("/orders/42/cancel", exchange -> respond(exchange, 200, orderJson("CANCELLED")));
         orderServer.createContext("/orders/403/cancel", exchange -> respond(exchange, 403, "{}"));
+        orderServer.createContext("/orders/43", exchange -> respond(exchange, 200, pixOrderJson()));
         orderServer.createContext("/orders/42", exchange -> respond(exchange, 200, orderJson("PENDING")));
         orderServer.createContext("/orders/", exchange -> respond(exchange, 404, "{}"));
         orderServer.createContext("/orders", exchange -> {
@@ -97,6 +98,13 @@ public class DownstreamServicesStub implements QuarkusTestResourceLifecycleManag
             respond(exchange, 201, orderJson("PENDING"));
         });
         orderServer.start();
+    }
+
+    private static String pixOrderJson() {
+        return orderJson("PENDING")
+                .replace(
+                        "\"method\":\"CARD\",\"paymentUrl\":\"https://pay.example.com/pay/secret-token\"",
+                        "\"method\":\"PIX\",\"brCode\":\"00020126-copy-and-paste\",\"qrCodeBase64\":\"data:image/png;base64,AAAA\"");
     }
 
     private static String orderJson(String status) {

@@ -22,4 +22,4 @@ public record OrderView(
         List<OrderItemView> items,
         String createdAt,
         String updatedAt,
-        PixPaymentView payment) {}
+        PendingPaymentView payment) {}
