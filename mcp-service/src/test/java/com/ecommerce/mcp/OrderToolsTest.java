@@ -1,0 +1,136 @@
+package com.ecommerce.mcp;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import io.quarkiverse.mcp.server.TextContent;
+import io.quarkiverse.mcp.server.ToolResponse;
+import io.quarkiverse.mcp.server.test.McpAssured;
+import io.quarkiverse.mcp.server.test.McpAssured.McpStreamableTestClient;
+import io.quarkus.test.common.WithTestResource;
+import io.quarkus.test.junit.QuarkusTest;
+import io.smallrye.jwt.algorithm.SignatureAlgorithm;
+import io.smallrye.jwt.build.Jwt;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+@QuarkusTest
+@WithTestResource(DownstreamServicesStub.class)
+class OrderToolsTest {
+
+    private static final Map<String, Object> SHIPPING_ADDRESS = Map.of(
+            "street", "Rua das Flores",
+            "number", "100",
+            "city", "Sao Paulo",
+            "state", "SP",
+            "zipCode", "01000-000",
+            "country", "Brazil");
+
+    private final String token = Jwt.issuer("authentication-service")
+            .upn("ana@example.com")
+            .groups("CUSTOMER")
+            .jws()
+            .algorithm(SignatureAlgorithm.ES256)
+            .sign();
+
+    @BeforeEach
+    void clearRecordedRequests() {
+        DownstreamServicesStub.authorizations().clear();
+        DownstreamServicesStub.orderBodies().clear();
+        DownstreamServicesStub.idempotencyKeys().clear();
+    }
+
+    private void callTool(String tool, Map<String, Object> arguments, Consumer<ToolResponse> assertion) {
+        McpStreamableTestClient client = McpAssured.newStreamableClient()
+                .setProtocolVersion("2026-07-28")
+                .setBearerToken(token)
+                .build()
+                .connect();
+        client.when().toolsCall(tool, arguments, assertion).thenAssertResults();
+        client.disconnect();
+    }
+
+    private static String text(ToolResponse response) {
+        return ((TextContent) response.content().get(0)).text();
+    }
+
+    private static Map<String, Object> orderArguments(String productId, int quantity) {
+        return Map.of(
+                "customerName", "Ana Souza",
+                "customerEmail", "ana@example.com",
+                "items", List.of(Map.of("productId", productId, "quantity", quantity)),
+                "shippingAddress", SHIPPING_ADDRESS,
+                "idempotencyKey", "retry-safe-key-1");
+    }
+
+    @Test
+    void createOrder_readsTheNameAndPriceFromTheCatalogAndForwardsTheKeyAndTheToken() {
+        callTool("create_order", orderArguments(DownstreamServicesStub.PRODUCT_ID, 2), response -> {
+            assertTrue(!response.isError(), () -> text(response));
+            assertTrue(text(response).contains("\"id\":42"));
+            assertTrue(text(response).contains("PENDING"));
+        });
+
+        String sentToTheOrderService = DownstreamServicesStub.orderBodies().get(0);
+        assertTrue(sentToTheOrderService.contains("\"productName\":\"Mechanical Keyboard\""), sentToTheOrderService);
+        assertTrue(sentToTheOrderService.contains("215.00"), sentToTheOrderService);
+        assertTrue(sentToTheOrderService.contains("\"quantity\":2"), sentToTheOrderService);
+        assertEquals(List.of("retry-safe-key-1"), DownstreamServicesStub.idempotencyKeys());
+        assertEquals(List.of("Bearer " + token, "Bearer " + token), DownstreamServicesStub.authorizations());
+    }
+
+    @Test
+    void createOrder_withAnUnknownProduct_failsBeforeAnythingIsSentToTheOrderService() {
+        callTool("create_order", orderArguments("000000000000000000000000", 1), response -> {
+            assertTrue(response.isError());
+            assertEquals("Product 000000000000000000000000 was not found", text(response));
+        });
+
+        assertTrue(DownstreamServicesStub.orderBodies().isEmpty());
+    }
+
+    @Test
+    void createOrder_withAQuantityBelowOne_isRejectedWithoutCallingDownstream() {
+        callTool("create_order", orderArguments(DownstreamServicesStub.PRODUCT_ID, 0), response -> {
+            assertTrue(response.isError());
+            assertTrue(text(response).contains("must be at least 1"));
+        });
+
+        assertTrue(DownstreamServicesStub.authorizations().isEmpty());
+    }
+
+    @Test
+    void getOrder_returnsTheOrderWithItsStatus() {
+        callTool("get_order", Map.of("orderId", 42), response -> {
+            assertTrue(!response.isError(), () -> text(response));
+            assertTrue(text(response).contains("PENDING"));
+        });
+    }
+
+    @Test
+    void getOrder_whenTheOrderDoesNotExist_reportsAToolError() {
+        callTool("get_order", Map.of("orderId", 7), response -> {
+            assertTrue(response.isError());
+            assertEquals("The order was not found", text(response));
+        });
+    }
+
+    @Test
+    void cancelOrder_cancelsThroughTheOrderService() {
+        callTool("cancel_order", Map.of("orderId", 42), response -> {
+            assertTrue(!response.isError(), () -> text(response));
+            assertTrue(text(response).contains("CANCELLED"));
+        });
+    }
+
+    @Test
+    void cancelOrder_whenTheOrderServiceForbidsIt_reportsThatTheCallerIsNotAllowed() {
+        callTool("cancel_order", Map.of("orderId", 403), response -> {
+            assertTrue(response.isError());
+            assertEquals("The caller is not allowed to do this on The order", text(response));
+        });
+    }
+}
