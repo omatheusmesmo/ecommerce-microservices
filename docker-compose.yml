@@ -94,6 +94,7 @@ services:
       echo '📋 Creating Kafka topics...'
       # Outbox Pattern - Debezium will publish to this topic
       kafka-topics --create --if-not-exists --bootstrap-server kafka:9092 --topic outbox.event.Order --partitions 3 --replication-factor 1
+      kafka-topics --create --if-not-exists --bootstrap-server kafka:9092 --topic outbox.event.Payment --partitions 3 --replication-factor 1
       # Product Service topics (direct publishing)
       kafka-topics --create --if-not-exists --bootstrap-server kafka:9092 --topic product-created --partitions 3 --replication-factor 1
       kafka-topics --create --if-not-exists --bootstrap-server kafka:9092 --topic product-updated --partitions 3 --replication-factor 1
