@@ -49,4 +49,15 @@
             </ext:options>
         </ext:createIndex>
     </changeSet>
+
+    <changeSet id="5-index-stock-reservations-status-expiresAt" author="ecommerce">
+        <ext:createIndex collectionName="stock_reservations">
+            <ext:keys>
+                { status: 1, expiresAt: 1 }
+            </ext:keys>
+            <ext:options>
+                { name: "idx_stock_reservations_status_expiresAt" }
+            </ext:options>
+        </ext:createIndex>
+    </changeSet>
 </databaseChangeLog>
