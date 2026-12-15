@@ -33,7 +33,7 @@ public class AbacatePayWebhookVerifier {
         return secret.isPresent() && signatureKey.isPresent();
     }
 
-    public boolean isAuthentic(String rawBody, String presentedSecret, String presentedSignature) {
+    public boolean isAuthentic(byte[] rawBody, String presentedSecret, String presentedSignature) {
         if (!isConfigured() || rawBody == null || presentedSecret == null || presentedSignature == null) {
             return false;
         }
@@ -42,11 +42,11 @@ public class AbacatePayWebhookVerifier {
         return secretMatches && signatureMatches;
     }
 
-    String sign(String rawBody) {
+    String sign(byte[] rawBody) {
         try {
             Mac mac = Mac.getInstance("HmacSHA256");
             mac.init(new SecretKeySpec(signatureKey.get().getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
-            return Base64.getEncoder().encodeToString(mac.doFinal(rawBody.getBytes(StandardCharsets.UTF_8)));
+            return Base64.getEncoder().encodeToString(mac.doFinal(rawBody));
         } catch (GeneralSecurityException e) {
             throw new IllegalStateException("Cannot sign the webhook body", e);
         }

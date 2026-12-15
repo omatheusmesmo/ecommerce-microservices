@@ -30,6 +30,9 @@ class AbacatePayWebhookResourceTest {
     private static final String SIGNATURE_KEY = "test-signature-key";
     private static final AtomicLong ORDER_IDS = new AtomicLong(System.currentTimeMillis() * 10);
 
+    @jakarta.inject.Inject
+    io.micrometer.core.instrument.MeterRegistry meterRegistry;
+
     private String sign(String body) throws Exception {
         Mac mac = Mac.getInstance("HmacSHA256");
         mac.init(new SecretKeySpec(SIGNATURE_KEY.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
@@ -68,6 +71,10 @@ class AbacatePayWebhookResourceTest {
             request.header("X-Webhook-Signature", signature);
         }
         return request.when().post("/webhooks/abacatepay").then();
+    }
+
+    private double paidAfterDeclineCount() {
+        return meterRegistry.counter("payment.paid.after.decline").count();
     }
 
     private PaymentStatus statusOf(long orderId) {
@@ -149,12 +156,14 @@ class AbacatePayWebhookResourceTest {
     void completed_forAPaymentAlreadyDeclined_doesNotApproveItAgain() throws Exception {
         String chargeId = "pix_char_" + UUID.randomUUID();
         long orderId = pendingPayment(chargeId, PaymentStatus.DECLINED);
+        double before = paidAfterDeclineCount();
         String body = completed("log_" + UUID.randomUUID(), chargeId);
 
         post(body, SECRET, sign(body)).statusCode(200);
 
         assertEquals(PaymentStatus.DECLINED, statusOf(orderId));
         assertEquals(List.of(), eventTypesOf(orderId));
+        assertEquals(before + 1, paidAfterDeclineCount());
     }
 
     @Test
