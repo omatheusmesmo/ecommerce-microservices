@@ -23,16 +23,23 @@ class OrderSagaStepTest {
             OrderSagaStep.COMPLETED, OrderSagaStep.COMPENSATED, OrderSagaStep.FAILED, OrderSagaStep.ABANDONED);
 
     @Test
-    void happyPathWithoutPaymentGoesStraightFromReservationToConfirmation() {
-        assertTrue(OrderSagaStep.RESERVE_STOCK.canTransitionTo(OrderSagaStep.CONFIRM_STOCK));
+    void paymentStepSlotsBetweenReservationAndConfirmation() {
+        assertTrue(OrderSagaStep.RESERVE_STOCK.canTransitionTo(OrderSagaStep.PROCESS_PAYMENT));
+        assertTrue(OrderSagaStep.PROCESS_PAYMENT.canTransitionTo(OrderSagaStep.CONFIRM_STOCK));
         assertTrue(OrderSagaStep.CONFIRM_STOCK.canTransitionTo(OrderSagaStep.COMPLETED));
     }
 
     @Test
-    void paymentStepSlotsBetweenReservationAndConfirmation() {
-        assertTrue(OrderSagaStep.RESERVE_STOCK.canTransitionTo(OrderSagaStep.PROCESS_PAYMENT));
-        assertTrue(OrderSagaStep.PROCESS_PAYMENT.canTransitionTo(OrderSagaStep.CONFIRM_STOCK));
+    void aReservationCannotSkipThePaymentStep() {
+        assertFalse(OrderSagaStep.RESERVE_STOCK.canTransitionTo(OrderSagaStep.CONFIRM_STOCK));
+    }
+
+    @Test
+    void aDeclinedPaymentCompensatesButAnUnansweredOneMayStopAsAbandoned() {
         assertTrue(OrderSagaStep.PROCESS_PAYMENT.canTransitionTo(OrderSagaStep.COMPENSATING));
+        assertTrue(
+                OrderSagaStep.PROCESS_PAYMENT.canTransitionTo(OrderSagaStep.ABANDONED),
+                "an unanswered payment may have charged the customer, so it must be able to stop without releasing");
     }
 
     @Test
@@ -77,9 +84,9 @@ class OrderSagaStepTest {
         OrderSaga saga = new OrderSaga(1L);
         saga.attempts = 3;
 
-        saga.advanceTo(OrderSagaStep.CONFIRM_STOCK, TIMEOUT);
+        saga.advanceTo(OrderSagaStep.PROCESS_PAYMENT, TIMEOUT);
 
-        assertEquals(OrderSagaStep.CONFIRM_STOCK, saga.currentStep);
+        assertEquals(OrderSagaStep.PROCESS_PAYMENT, saga.currentStep);
         assertEquals(0, saga.attempts);
         assertNotNull(saga.deadlineAt, "a step waiting for a reply must be recoverable on timeout");
     }

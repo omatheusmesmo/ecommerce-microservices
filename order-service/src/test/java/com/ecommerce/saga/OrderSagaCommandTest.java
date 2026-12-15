@@ -2,8 +2,11 @@ package com.ecommerce.saga;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.ecommerce.consumer.PaymentReplyConsumer;
+import com.ecommerce.consumer.PaymentReplyHandler;
 import com.ecommerce.consumer.StockReplyConsumer;
 import com.ecommerce.consumer.StockReplyHandler;
 import com.ecommerce.entity.Order;
@@ -38,6 +41,9 @@ class OrderSagaCommandTest {
     @Inject
     StockReplyHandler replyHandler;
 
+    @Inject
+    PaymentReplyHandler paymentReplyHandler;
+
     private Order persistOrderWithSaga() {
         Order order = new Order("Jane Doe", "jane@example.com");
         order.addItem(new OrderItem("product-1", "Product One", 3, new Money(new BigDecimal("50.00"), "BRL")));
@@ -70,16 +76,66 @@ class OrderSagaCommandTest {
 
     @Test
     @TestTransaction
-    void aReservationReplyAsksForTheReservationToBeConfirmed() {
+    void aReservationReplyAsksForThePaymentOfTheOrderTotal() {
         Order order = persistOrderWithSaga();
 
         orchestrator.onStockReserved(order.id);
 
+        OutboxEvent command = commandOf(order.id, OrderCommandPublisher.PROCESS_PAYMENT);
+        assertNotNull(command, "a reserved reply must issue ProcessPayment");
+        assertTrue(command.payload.contains("\"orderId\":" + order.id));
+        assertTrue(command.payload.contains("\"amount\":" + order.totalAmount.amount()));
+        assertTrue(command.payload.contains("\"currency\":\"BRL\""));
+        assertNull(
+                commandOf(order.id, OrderCommandPublisher.CONFIRM_STOCK_RESERVATION),
+                "the stock must not be confirmed before the payment is approved");
+        assertEquals(
+                OrderSagaStep.PROCESS_PAYMENT, OrderSaga.findByOrderId(order.id).orElseThrow().currentStep);
+    }
+
+    @Test
+    @TestTransaction
+    void anApprovedPaymentAsksForTheReservationToBeConfirmed() {
+        Order order = persistOrderWithSaga();
+        orchestrator.onStockReserved(order.id);
+
+        orchestrator.onPaymentApproved(order.id);
+
         assertNotNull(
                 commandOf(order.id, OrderCommandPublisher.CONFIRM_STOCK_RESERVATION),
-                "a reserved reply must issue ConfirmStockReservation");
+                "an approved payment must issue ConfirmStockReservation");
         assertEquals(
                 OrderSagaStep.CONFIRM_STOCK, OrderSaga.findByOrderId(order.id).orElseThrow().currentStep);
+    }
+
+    @Test
+    @TestTransaction
+    void aDeclinedPaymentAsksForTheStockBack() {
+        Order order = persistOrderWithSaga();
+        orchestrator.onStockReserved(order.id);
+
+        orchestrator.onPaymentDeclined(order.id, "Amount exceeds the approval limit");
+
+        assertNotNull(
+                commandOf(order.id, OrderCommandPublisher.RELEASE_STOCK),
+                "a declined payment must release the reservation");
+        assertEquals(
+                OrderStatus.PENDING,
+                orderRepository.findByIdOptional(order.id).orElseThrow().status,
+                "the order stays PENDING until the release is acknowledged");
+    }
+
+    @Test
+    @TestTransaction
+    void cancellingAnOrderWhosePaymentIsInFlightReleasesItsStock() {
+        Order order = persistOrderWithSaga();
+        orchestrator.onStockReserved(order.id);
+
+        orderService.cancelOrder(order.id);
+
+        assertEquals(
+                OrderSagaStep.COMPENSATING, OrderSaga.findByOrderId(order.id).orElseThrow().currentStep);
+        assertNotNull(commandOf(order.id, OrderCommandPublisher.RELEASE_STOCK));
     }
 
     @Test
@@ -123,6 +179,31 @@ class OrderSagaCommandTest {
         replyHandler.apply(eventId, StockReplyConsumer.STOCK_RESERVED, payload);
 
         assertEquals(
+                OrderSagaStep.PROCESS_PAYMENT,
+                OrderSaga.findByOrderId(order.id).orElseThrow().currentStep,
+                "the second delivery must not advance the SAGA again");
+        assertEquals(
+                1,
+                OutboxEvent.count(
+                        "aggregateType = ?1 and aggregateId = ?2 and eventType = ?3",
+                        "OrderCommand",
+                        order.id.toString(),
+                        OrderCommandPublisher.PROCESS_PAYMENT),
+                "the second delivery must not issue the command again");
+    }
+
+    @Test
+    @TestTransaction
+    void aRedeliveredPaymentReplyAdvancesTheSagaOnlyOnce() throws Exception {
+        Order order = persistOrderWithSaga();
+        orchestrator.onStockReserved(order.id);
+        String eventId = UUID.randomUUID().toString();
+        String payload = "{\"orderId\":" + order.id + ",\"amount\":100.00,\"currency\":\"BRL\"}";
+
+        paymentReplyHandler.apply(eventId, PaymentReplyConsumer.PAYMENT_APPROVED, payload);
+        paymentReplyHandler.apply(eventId, PaymentReplyConsumer.PAYMENT_APPROVED, payload);
+
+        assertEquals(
                 OrderSagaStep.CONFIRM_STOCK,
                 OrderSaga.findByOrderId(order.id).orElseThrow().currentStep,
                 "the second delivery must not advance the SAGA again");
@@ -133,7 +214,21 @@ class OrderSagaCommandTest {
                         "OrderCommand",
                         order.id.toString(),
                         OrderCommandPublisher.CONFIRM_STOCK_RESERVATION),
-                "the second delivery must not issue the command again");
+                "the second delivery must not confirm the stock twice");
+    }
+
+    @Test
+    @TestTransaction
+    void aDeclinedPaymentReplyCompensatesWithItsReason() throws Exception {
+        Order order = persistOrderWithSaga();
+        orchestrator.onStockReserved(order.id);
+        String payload = "{\"orderId\":" + order.id + ",\"reason\":\"Amount exceeds the approval limit\"}";
+
+        paymentReplyHandler.apply(UUID.randomUUID().toString(), PaymentReplyConsumer.PAYMENT_DECLINED, payload);
+
+        OrderSaga saga = OrderSaga.findByOrderId(order.id).orElseThrow();
+        assertEquals(OrderSagaStep.COMPENSATING, saga.currentStep);
+        assertEquals("Amount exceeds the approval limit", saga.failureReason);
     }
 
     @Test

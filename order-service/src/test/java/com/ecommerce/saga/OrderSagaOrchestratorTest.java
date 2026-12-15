@@ -78,16 +78,48 @@ class OrderSagaOrchestratorTest {
 
     @Test
     @TestTransaction
-    void reservedThenConfirmedStockCompletesTheSagaAndConfirmsTheOrder() {
+    void reservedThenPaidThenConfirmedStockCompletesTheSagaAndConfirmsTheOrder() {
         Long orderId = persistOrderWithSaga();
 
         orchestrator.onStockReserved(orderId);
+        assertEquals(OrderSagaStep.PROCESS_PAYMENT, sagaOf(orderId).currentStep);
+        assertEquals(OrderStatus.PENDING, statusOf(orderId));
+
+        orchestrator.onPaymentApproved(orderId);
         assertEquals(OrderSagaStep.CONFIRM_STOCK, sagaOf(orderId).currentStep);
         assertEquals(OrderStatus.PENDING, statusOf(orderId));
 
         orchestrator.onStockConfirmed(orderId);
         assertEquals(OrderSagaStep.COMPLETED, sagaOf(orderId).currentStep);
         assertEquals(OrderStatus.CONFIRMED, statusOf(orderId));
+    }
+
+    @Test
+    @TestTransaction
+    void declinedPaymentReleasesTheStockAndOnlyThenCancelsTheOrder() {
+        Long orderId = persistOrderWithSaga();
+        orchestrator.onStockReserved(orderId);
+
+        orchestrator.onPaymentDeclined(orderId, "Amount exceeds the approval limit");
+
+        OrderSaga saga = sagaOf(orderId);
+        assertEquals(OrderSagaStep.COMPENSATING, saga.currentStep);
+        assertEquals("Amount exceeds the approval limit", saga.failureReason);
+        assertEquals(OrderStatus.PENDING, statusOf(orderId), "the stock is still reserved until it is released");
+
+        orchestrator.onStockReleased(orderId);
+        assertEquals(OrderSagaStep.COMPENSATED, sagaOf(orderId).currentStep);
+        assertEquals(OrderStatus.CANCELLED, statusOf(orderId));
+    }
+
+    @Test
+    @TestTransaction
+    void aPaymentReplyBeforeTheStockIsReservedIsRejected() {
+        Long orderId = persistOrderWithSaga();
+
+        assertThrows(IllegalStateException.class, () -> orchestrator.onPaymentApproved(orderId));
+
+        assertEquals(OrderSagaStep.RESERVE_STOCK, sagaOf(orderId).currentStep);
     }
 
     @Test
@@ -125,13 +157,14 @@ class OrderSagaOrchestratorTest {
         long commandsBefore = OutboxEvent.count("aggregateType", "OrderCommand");
 
         orchestrator.onStockReserved(orderId);
+        orchestrator.onPaymentApproved(orderId);
         orchestrator.onStockConfirmed(orderId);
 
         assertEquals(eventsBefore + 1, OutboxEvent.count("aggregateType", "Order"), "one status change announced");
         assertEquals(
-                commandsBefore + 1,
+                commandsBefore + 2,
                 OutboxEvent.count("aggregateType", "OrderCommand"),
-                "one ConfirmStockReservation command issued");
+                "ProcessPayment and ConfirmStockReservation issued");
 
         OutboxEvent published = OutboxEvent.<OutboxEvent>find(
                         "aggregateId = ?1 and eventType = ?2", orderId.toString(), "OrderStatusChanged")

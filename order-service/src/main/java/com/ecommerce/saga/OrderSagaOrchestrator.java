@@ -74,9 +74,26 @@ public class OrderSagaOrchestrator {
 
     @Transactional
     public void onStockReserved(Long orderId) {
+        advance(orderId, OrderSagaStep.PROCESS_PAYMENT);
+
+        commandPublisher.processPayment(requireOrder(orderId));
+    }
+
+    @Transactional
+    public void onPaymentApproved(Long orderId) {
         advance(orderId, OrderSagaStep.CONFIRM_STOCK);
 
         commandPublisher.confirmStockReservation(orderId);
+    }
+
+    /**
+     * A declined payment is a known outcome, so the reservation it was holding stock for is
+     * released. The order stays where it is until that release is acknowledged.
+     */
+    @Transactional
+    public void onPaymentDeclined(Long orderId, String reason) {
+        OrderSaga saga = OrderSaga.findByOrderId(orderId).orElseThrow(() -> noSaga(orderId));
+        beginCompensation(saga, reason);
     }
 
     @Transactional
@@ -114,6 +131,7 @@ public class OrderSagaOrchestrator {
     public boolean holdsStock(Long orderId) {
         return OrderSaga.findByOrderId(orderId)
                 .map(saga -> saga.currentStep == OrderSagaStep.RESERVE_STOCK
+                        || saga.currentStep == OrderSagaStep.PROCESS_PAYMENT
                         || saga.currentStep == OrderSagaStep.CONFIRM_STOCK)
                 .orElse(false);
     }
@@ -159,7 +177,7 @@ public class OrderSagaOrchestrator {
             case RESERVE_STOCK -> commandPublisher.reserveStock(requireOrder(saga.orderId));
             case CONFIRM_STOCK -> commandPublisher.confirmStockReservation(saga.orderId);
             case COMPENSATING -> commandPublisher.releaseStock(saga.orderId);
-            case PROCESS_PAYMENT -> throw new IllegalStateException("The payment step has no command to re-send yet");
+            case PROCESS_PAYMENT -> commandPublisher.processPayment(requireOrder(saga.orderId));
             case COMPLETED, COMPENSATED, FAILED, ABANDONED ->
                 throw new IllegalStateException("Terminal step " + saga.currentStep + " cannot be waiting for a reply");
         }
@@ -167,15 +185,17 @@ public class OrderSagaOrchestrator {
 
     /**
      * Ends a SAGA that ran out of attempts. Whether it can be undone is not a question this
-     * method answers on its own: the state machine already records which steps have work that
-     * is still reversible, so it decides here too. A step with no route to compensation is one
-     * whose command may have been applied without the reply reaching us, and the SAGA stops
-     * rather than assert an outcome it cannot know.
+     * method answers on its own: the state machine already records which steps may stop as
+     * {@code ABANDONED}, and those are the ones whose command may have been applied without the
+     * reply reaching us. The SAGA stops there rather than assert an outcome it cannot know, even
+     * when the step could also compensate (a declined payment can, an unanswered one must not).
+     * Only a step with no such exit falls back to compensation.
      */
     private void giveUp(OrderSaga saga) {
         String reason = "No reply on " + saga.currentStep + " after " + maxAttempts + " attempts";
 
-        if (saga.currentStep.canTransitionTo(OrderSagaStep.COMPENSATING)) {
+        if (!saga.currentStep.canTransitionTo(OrderSagaStep.ABANDONED)
+                && saga.currentStep.canTransitionTo(OrderSagaStep.COMPENSATING)) {
             LOG.warnf("Order SAGA for order %d gave up on %s; compensating", saga.orderId, saga.currentStep);
             beginCompensation(saga, reason);
             return;
@@ -186,7 +206,7 @@ public class OrderSagaOrchestrator {
         saga.failureReason = reason;
         LOG.errorf(
                 "Order SAGA for order %d abandoned at %s after %d unanswered attempts;"
-                        + " its stock outcome is unknown and needs a look",
+                        + " the outcome of its last command is unknown and needs a look",
                 saga.orderId, abandonedAt, maxAttempts);
     }
 

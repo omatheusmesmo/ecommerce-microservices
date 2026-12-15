@@ -135,6 +135,7 @@ class OrderSagaTimeoutTest {
     void anUnansweredConfirmationIsAbandonedRatherThanReleased() {
         Order order = persistOrderWithSaga();
         orchestrator.onStockReserved(order.id);
+        orchestrator.onPaymentApproved(order.id);
         overdueSaga(order.id, maxAttempts);
 
         orchestrator.recoverTimedOut(order.id);
@@ -144,6 +145,45 @@ class OrderSagaTimeoutTest {
                 0,
                 commandCount(order.id, OrderCommandPublisher.RELEASE_STOCK),
                 "the confirmation may have been applied, so releasing the stock could double-spend it");
+    }
+
+    @Test
+    @TestTransaction
+    void anOverduePaymentHasItsCommandSentAgain() {
+        Order order = persistOrderWithSaga();
+        orchestrator.onStockReserved(order.id);
+        overdueSaga(order.id, 0);
+
+        orchestrator.recoverTimedOut(order.id);
+
+        assertEquals(OrderSagaStep.PROCESS_PAYMENT, sagaOf(order.id).currentStep);
+        assertEquals(1, sagaOf(order.id).attempts);
+        assertEquals(
+                2,
+                commandCount(order.id, OrderCommandPublisher.PROCESS_PAYMENT),
+                "the payment is keyed by order id, so asking again replays its recorded decision");
+    }
+
+    @Test
+    @TestTransaction
+    void anUnansweredPaymentIsAbandonedNeverReleasedOrCancelled() {
+        Order order = persistOrderWithSaga();
+        orchestrator.onStockReserved(order.id);
+        overdueSaga(order.id, maxAttempts);
+
+        orchestrator.recoverTimedOut(order.id);
+
+        OrderSaga saga = sagaOf(order.id);
+        assertEquals(OrderSagaStep.ABANDONED, saga.currentStep);
+        assertNull(saga.deadlineAt);
+        assertEquals(
+                0,
+                commandCount(order.id, OrderCommandPublisher.RELEASE_STOCK),
+                "the payment may have been approved, so the stock must not be released behind it");
+        assertEquals(
+                OrderStatus.PENDING,
+                orderRepository.findByIdOptional(order.id).orElseThrow().status,
+                "an order whose payment outcome is unknown must not be reported cancelled");
     }
 
     @Test
@@ -169,6 +209,7 @@ class OrderSagaTimeoutTest {
     void aFinishedSagaIsNeverSweptAgain() {
         Order order = persistOrderWithSaga();
         orchestrator.onStockReserved(order.id);
+        orchestrator.onPaymentApproved(order.id);
         orchestrator.onStockConfirmed(order.id);
 
         assertEquals(OrderSagaStep.COMPLETED, sagaOf(order.id).currentStep);
