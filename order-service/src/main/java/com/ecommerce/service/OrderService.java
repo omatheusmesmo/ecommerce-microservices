@@ -8,6 +8,7 @@ import com.ecommerce.entity.OrderStatus;
 import com.ecommerce.outbox.OrderEventPublisher;
 import com.ecommerce.repository.OrderRepository;
 import com.ecommerce.saga.OrderSagaOrchestrator;
+import com.ecommerce.security.Caller;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
@@ -32,14 +33,21 @@ public class OrderService {
     @Inject
     OrderSagaOrchestrator sagaOrchestrator;
 
-    @Transactional
     public OrderResponse createOrder(CreateOrderRequest request, String idempotencyKey) {
+        return createOrder(request, idempotencyKey, null);
+    }
+
+    @Transactional
+    public OrderResponse createOrder(CreateOrderRequest request, String idempotencyKey, String ownerSubject) {
         LOG.infof("Creating order for customer: %s", request.customerName());
 
         String key = (idempotencyKey == null || idempotencyKey.isBlank()) ? null : idempotencyKey;
         if (key != null) {
             Optional<Order> existing = orderRepository.findByIdempotencyKey(key);
             if (existing.isPresent()) {
+                if (ownerSubject != null && !ownerSubject.equals(existing.get().ownerSubject)) {
+                    throw new IllegalArgumentException("The idempotency key is already in use");
+                }
                 LOG.infof("Order creation deduped by idempotency key: %s", key);
                 return OrderResponse.from(existing.get());
             }
@@ -47,6 +55,7 @@ public class OrderService {
 
         Order order = new Order(request.customerName(), request.customerEmail());
         order.idempotencyKey = key;
+        order.ownerSubject = ownerSubject;
         order.shippingCost = request.shippingCost();
         order.shippingAddress = request.shippingAddress();
         order.billingAddress = request.billingAddress() != null ? request.billingAddress() : request.shippingAddress();
@@ -79,6 +88,21 @@ public class OrderService {
 
         return orderRepository
                 .findByIdWithItems(id)
+                .map(OrderResponse::from)
+                .orElseThrow(() -> new NoSuchElementException("Order not found with id: " + id));
+    }
+
+    /**
+     * Finds an order the caller may see. An order that belongs to someone else is reported as not
+     * found, so its existence is not disclosed.
+     */
+    @Timeout(value = 5, unit = ChronoUnit.SECONDS)
+    public OrderResponse findById(Long id, Caller caller) {
+        LOG.debugf("Finding order by ID: %d", id);
+
+        return orderRepository
+                .findByIdWithItems(id)
+                .filter(caller::canAccess)
                 .map(OrderResponse::from)
                 .orElseThrow(() -> new NoSuchElementException("Order not found with id: " + id));
     }
@@ -122,12 +146,27 @@ public class OrderService {
     }
 
     @Transactional
-    public void cancelOrder(Long id) {
-        LOG.infof("Cancelling order:  %d", id);
+    public void cancelOrder(Long id, Caller caller) {
+        Order order = orderRepository
+                .findByIdOptional(id)
+                .filter(caller::canAccess)
+                .orElseThrow(() -> new NoSuchElementException("Order not found with id: " + id));
 
+        cancelOrder(order);
+    }
+
+    @Transactional
+    public void cancelOrder(Long id) {
         Order order = orderRepository
                 .findByIdOptional(id)
                 .orElseThrow(() -> new NoSuchElementException("Order not found with id: " + id));
+
+        cancelOrder(order);
+    }
+
+    private void cancelOrder(Order order) {
+        Long id = order.id;
+        LOG.infof("Cancelling order:  %d", id);
 
         if (sagaOrchestrator.holdsStock(id)) {
             sagaOrchestrator.compensate(id, "Cancelled by the customer");

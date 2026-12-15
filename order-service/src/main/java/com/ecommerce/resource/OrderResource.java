@@ -4,8 +4,10 @@ import com.ecommerce.dto.CreateOrderRequest;
 import com.ecommerce.dto.OrderResponse;
 import com.ecommerce.dto.UpdateOrderStatusRequest;
 import com.ecommerce.entity.OrderStatus;
+import com.ecommerce.security.Caller;
 import com.ecommerce.service.OrderService;
 import io.quarkus.security.Authenticated;
+import io.quarkus.security.identity.SecurityIdentity;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
@@ -33,13 +35,17 @@ public class OrderResource {
     @Inject
     OrderService orderService;
 
+    @Inject
+    SecurityIdentity identity;
+
     @POST
     @RolesAllowed({"CUSTOMER", "ADMIN"})
     public Response createOrder(
             @Valid CreateOrderRequest request, @HeaderParam("Idempotency-Key") String idempotencyKey) {
         LOG.infof("POST /orders - Creating order for: %s", request.customerName());
 
-        OrderResponse response = orderService.createOrder(request, idempotencyKey);
+        OrderResponse response = orderService.createOrder(
+                request, idempotencyKey, Caller.from(identity).subject());
 
         return Response.status(Response.Status.CREATED).entity(response).build();
     }
@@ -56,7 +62,7 @@ public class OrderResource {
     @Authenticated
     public OrderResponse findById(@PathParam("id") Long id) {
         LOG.infof("GET /orders/%d", id);
-        return orderService.findById(id);
+        return orderService.findById(id, Caller.from(identity));
     }
 
     @GET
@@ -89,7 +95,7 @@ public class OrderResource {
     public OrderResponse cancelOrder(@PathParam("id") Long id) {
         LOG.infof("PATCH /orders/%d/cancel - Cancelling order", id);
 
-        orderService.cancelOrder(id);
+        orderService.cancelOrder(id, Caller.from(identity));
 
         return orderService.findById(id);
     }
