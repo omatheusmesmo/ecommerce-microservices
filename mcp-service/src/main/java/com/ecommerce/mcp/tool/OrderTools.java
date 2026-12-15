@@ -40,6 +40,8 @@ public class OrderTools {
             name = "create_order",
             description = "Places an order for products of the catalog. Names and prices are read from the catalog. "
                     + "The order starts PENDING and is confirmed or cancelled once payment and stock are settled. "
+                    + "While it waits for payment, get_order returns payment: for a Pix the code to copy and the QR code, "
+                    + "for a card the link of the page where the customer enters the card. "
                     + "Pass the same idempotencyKey when retrying so the order is not created twice",
             annotations = @Tool.Annotations(readOnlyHint = false, destructiveHint = false, openWorldHint = false))
     OrderView createOrder(
@@ -49,7 +51,12 @@ public class OrderTools {
                     List<OrderLine> items,
             @ToolArg(description = "Where to ship the order") AddressView shippingAddress,
             @ToolArg(description = "Shipping cost in BRL, zero when omitted", required = false) BigDecimal shippingCost,
-            @ToolArg(description = "A unique key that makes retries safe", required = false) String idempotencyKey) {
+            @ToolArg(description = "A unique key that makes retries safe", required = false) String idempotencyKey,
+            @ToolArg(description = "How the customer pays: PIX, the default, or CARD", required = false)
+                    String paymentMethod) {
+        if (paymentMethod != null && !paymentMethod.matches("(?i)PIX|CARD")) {
+            throw new ToolCallException("The payment method must be PIX or CARD");
+        }
         if (items == null || items.isEmpty()) {
             throw new ToolCallException("An order needs at least one item");
         }
@@ -60,7 +67,8 @@ public class OrderTools {
                 lines,
                 new MoneyView(shippingCost == null ? BigDecimal.ZERO : shippingCost, "BRL"),
                 shippingAddress,
-                null);
+                null,
+                paymentMethod);
         return DownstreamErrors.call(ORDER_SERVICE, () -> orders.create(order, idempotencyKey));
     }
 
