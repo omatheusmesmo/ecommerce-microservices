@@ -4,12 +4,11 @@ import com.ecommerce.entity.ProcessedEvent;
 import com.ecommerce.event.StockRejectedEvent;
 import com.ecommerce.event.StockReplyEvent;
 import com.ecommerce.saga.OrderSagaOrchestrator;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import org.jboss.logging.Logger;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Applies one stock reply to the SAGA. A separate bean from the consumer on purpose: the
@@ -32,7 +31,7 @@ public class StockReplyHandler {
     }
 
     @Transactional
-    public void apply(String eventId, String eventType, String payload) throws JsonProcessingException {
+    public void apply(String eventId, String eventType, String payload) {
         if (ProcessedEvent.alreadyProcessed(eventId)) {
             LOG.infof("[KAFKA] Skipping already-processed stock reply: %s", eventId);
             return;
@@ -55,7 +54,7 @@ public class StockReplyHandler {
         new ProcessedEvent(eventId).persist();
     }
 
-    private Long orderIdOf(String payload) throws JsonProcessingException {
+    private Long orderIdOf(String payload) {
         return objectMapper.readValue(payload, StockReplyEvent.class).orderId();
     }
 }

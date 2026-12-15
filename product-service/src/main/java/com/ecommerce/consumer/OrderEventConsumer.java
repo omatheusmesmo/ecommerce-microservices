@@ -2,8 +2,6 @@ package com.ecommerce.consumer;
 
 import com.ecommerce.entity.ProcessedOrderEvent;
 import com.ecommerce.event.OrderCreatedEvent;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mongodb.ErrorCategory;
 import com.mongodb.MongoWriteException;
 import io.smallrye.mutiny.Uni;
@@ -16,6 +14,8 @@ import org.apache.kafka.common.header.Header;
 import org.eclipse.microprofile.reactive.messaging.Incoming;
 import org.eclipse.microprofile.reactive.messaging.Message;
 import org.jboss.logging.Logger;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Observes the order event stream. Stock is no longer driven from here: it moves only through
@@ -46,8 +46,8 @@ public class OrderEventConsumer {
         JsonNode jsonNode;
         try {
             jsonNode = objectMapper.readTree(message);
-            if (jsonNode.isTextual()) {
-                jsonNode = objectMapper.readTree(jsonNode.asText());
+            if (jsonNode.isString()) {
+                jsonNode = objectMapper.readTree(jsonNode.asString());
                 LOG.debugf("[KAFKA] Detected double-encoded JSON, parsed inner content");
             }
         } catch (Exception e) {

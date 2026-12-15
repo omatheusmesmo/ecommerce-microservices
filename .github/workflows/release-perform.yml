@@ -112,7 +112,7 @@ jobs:
 
       - name: Package (fast-jar)
         working-directory: ${{ matrix.service }}
-        run: mvn -B clean package -Dquarkus.package.type=fast-jar -DskipTests -ntp
+        run: mvn -B clean package -Dquarkus.package.jar.type=fast-jar -DskipTests -ntp
 
       - name: Upload service artifact
         uses: actions/upload-artifact@v7

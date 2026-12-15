@@ -9,7 +9,6 @@ import com.ecommerce.event.OrderCreatedEvent;
 import com.ecommerce.repository.CategoryRepository;
 import com.ecommerce.service.ProductService;
 import com.ecommerce.valueobject.Money;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.test.junit.QuarkusTest;
 import io.smallrye.reactive.messaging.kafka.api.IncomingKafkaRecordMetadata;
 import jakarta.inject.Inject;
@@ -28,6 +27,7 @@ import org.eclipse.microprofile.config.ConfigProvider;
 import org.eclipse.microprofile.reactive.messaging.Message;
 import org.eclipse.microprofile.reactive.messaging.Metadata;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.ObjectMapper;
 
 @QuarkusTest
 public class OrderEventConsumerTest {

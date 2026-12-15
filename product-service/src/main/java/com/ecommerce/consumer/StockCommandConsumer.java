@@ -6,7 +6,6 @@ import com.ecommerce.event.ReserveStockCommand;
 import com.ecommerce.messaging.StockReplyProducer;
 import com.ecommerce.service.ReservationOutcome;
 import com.ecommerce.service.StockReservationService;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.smallrye.mutiny.Uni;
 import io.smallrye.reactive.messaging.annotations.Blocking;
 import io.smallrye.reactive.messaging.kafka.api.IncomingKafkaRecordMetadata;
@@ -17,6 +16,7 @@ import org.apache.kafka.common.header.Header;
 import org.eclipse.microprofile.reactive.messaging.Incoming;
 import org.eclipse.microprofile.reactive.messaging.Message;
 import org.jboss.logging.Logger;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Executes the stock commands the order SAGA addresses to this service and answers each
