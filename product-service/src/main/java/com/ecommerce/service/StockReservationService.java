@@ -9,10 +9,13 @@ import com.mongodb.ErrorCategory;
 import com.mongodb.MongoWriteException;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import java.time.Duration;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Optional;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 
 /**
@@ -24,17 +27,30 @@ import org.jboss.logging.Logger;
  * document and the product documents. Reserving several products is therefore a sequence
  * of atomic single-document updates, and a shortfall on any of them rolls back the ones
  * already taken before reporting the rejection.
+ *
+ * <p>A reservation whose orchestrator disappears would otherwise hold stock forever, so each one
+ * carries an {@code expiresAt} and {@link #expireOverdue} gives back whatever is still unclaimed
+ * after it. The time-to-live must outlast the longest a live SAGA can hold stock before it
+ * confirms or releases: the order-service's {@code order.saga.reply-timeout} times
+ * {@code order.saga.max-attempts}, summed over the steps that run while the reservation is held.
+ * Within that bound, expiry can only ever reach a SAGA that has already given up.
  */
 @ApplicationScoped
 public class StockReservationService {
 
     private static final Logger LOG = Logger.getLogger(StockReservationService.class);
 
+    private static final int MAX_EXPIRED_PER_SWEEP = 500;
+
     private final ProductRepository productRepository;
+    private final Duration reservationTtl;
 
     @Inject
-    public StockReservationService(ProductRepository productRepository) {
+    public StockReservationService(
+            ProductRepository productRepository,
+            @ConfigProperty(name = "product.reservation.ttl") Duration reservationTtl) {
         this.productRepository = productRepository;
+        this.reservationTtl = reservationTtl;
     }
 
     public ReservationOutcome reserve(ReserveStockCommand command) {
@@ -43,7 +59,8 @@ public class StockReservationService {
                 .map(item -> new ReservedItem(item.productId(), item.quantity()))
                 .toList();
 
-        StockReservation reservation = new StockReservation(orderId, requested);
+        StockReservation reservation =
+                new StockReservation(orderId, requested, LocalDateTime.now().plus(reservationTtl));
         try {
             reservation.persist();
         } catch (MongoWriteException e) {
@@ -75,6 +92,7 @@ public class StockReservationService {
     private ReservationOutcome outcomeOf(long orderId, StockReservation reservation) {
         return switch (reservation.status) {
             case REJECTED -> new ReservationOutcome.Rejected(orderId, reservation.rejectionReason);
+            case EXPIRED -> new ReservationOutcome.Rejected(orderId, "Stock reservation expired");
             case RESERVED, CONFIRMED, RELEASED -> new ReservationOutcome.Reserved(orderId);
         };
     }
@@ -85,7 +103,7 @@ public class StockReservationService {
         return switch (reservation.status) {
             case CONFIRMED -> reservation;
             case RESERVED -> applyConfirmation(orderId, reservation);
-            case REJECTED, RELEASED ->
+            case REJECTED, RELEASED, EXPIRED ->
                 throw new IllegalStateException(
                         "Cannot confirm a " + reservation.status + " reservation for order " + orderId);
         };
@@ -123,7 +141,7 @@ public class StockReservationService {
         StockReservation reservation = found.get();
         return Optional.of(
                 switch (reservation.status) {
-                    case RELEASED, REJECTED -> reservation;
+                    case RELEASED, REJECTED, EXPIRED -> reservation;
                     case RESERVED -> applyRelease(orderId, reservation);
                     case CONFIRMED ->
                         throw new IllegalStateException("Cannot release a CONFIRMED reservation for order " + orderId);
@@ -137,6 +155,32 @@ public class StockReservationService {
         reservation.update();
         LOG.infof("Stock reservation released for order %d", orderId);
         return reservation;
+    }
+
+    /**
+     * Gives back every reservation whose deadline has passed without being confirmed or released.
+     * Each one is claimed with an atomic status change before its stock is returned, so a crash in
+     * between leaves stock held (undersold, visible in the log) rather than returned twice, which
+     * could hand out units another order has since reserved.
+     *
+     * @param now the instant to compare deadlines against
+     * @return how many reservations were expired in this sweep
+     */
+    public int expireOverdue(LocalDateTime now) {
+        int expired = 0;
+        while (expired < MAX_EXPIRED_PER_SWEEP) {
+            Optional<StockReservation> claimed = StockReservation.claimExpired(now);
+            if (claimed.isEmpty()) {
+                break;
+            }
+            StockReservation reservation = claimed.get();
+            giveBack(reservation.items);
+            LOG.warnf(
+                    "Stock reservation for order %s expired after %s without a decision; stock given back",
+                    reservation.id, reservationTtl);
+            expired++;
+        }
+        return expired;
     }
 
     private StockReservation require(long orderId) {

@@ -4,5 +4,6 @@ public enum ReservationStatus {
     RESERVED,
     REJECTED,
     CONFIRMED,
-    RELEASED
+    RELEASED,
+    EXPIRED
 }

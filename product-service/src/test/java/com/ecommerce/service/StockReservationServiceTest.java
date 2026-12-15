@@ -17,6 +17,7 @@ import com.ecommerce.valueobject.Money;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.concurrent.atomic.AtomicLong;
@@ -200,5 +201,111 @@ public class StockReservationServiceTest {
 
         assertNotNull(stored);
         assertEquals(ReservationStatus.REJECTED, stored.status);
+    }
+
+    private void makeOverdue(long orderId) {
+        StockReservation reservation = StockReservation.findByOrderId(orderId).orElseThrow();
+        reservation.expiresAt = LocalDateTime.now().minusMinutes(1);
+        reservation.update();
+    }
+
+    private ReservationStatus statusOf(long orderId) {
+        return StockReservation.findByOrderId(orderId).orElseThrow().status;
+    }
+
+    @Test
+    public void aNewReservationExpiresAfterTheConfiguredTimeToLive() {
+        String productId = newProduct(10);
+        long orderId = nextOrderId();
+
+        reservationService.reserve(reserveOf(orderId, productId, 4));
+
+        StockReservation stored = StockReservation.findByOrderId(orderId).orElseThrow();
+        assertNotNull(stored.expiresAt);
+        assertTrue(stored.expiresAt.isAfter(LocalDateTime.now().plusMinutes(14)));
+        assertTrue(stored.expiresAt.isBefore(LocalDateTime.now().plusMinutes(16)));
+    }
+
+    @Test
+    public void anOverdueReservationIsExpiredAndItsStockBecomesAvailableAgain() {
+        String productId = newProduct(10);
+        long orderId = nextOrderId();
+        reservationService.reserve(reserveOf(orderId, productId, 4));
+        makeOverdue(orderId);
+
+        reservationService.expireOverdue(LocalDateTime.now());
+
+        assertEquals(ReservationStatus.EXPIRED, statusOf(orderId));
+        Product product = reload(productId);
+        assertEquals(0, product.totalReserved());
+        assertEquals(10, product.totalAvailable());
+    }
+
+    @Test
+    public void aReservationThatIsNotDueYetKeepsHoldingItsStock() {
+        String productId = newProduct(10);
+        long orderId = nextOrderId();
+        reservationService.reserve(reserveOf(orderId, productId, 4));
+
+        reservationService.expireOverdue(LocalDateTime.now());
+
+        assertEquals(ReservationStatus.RESERVED, statusOf(orderId));
+        assertEquals(4, reload(productId).totalReserved());
+    }
+
+    @Test
+    public void sweepingTwiceDoesNotGiveTheSameStockBackTwice() {
+        String productId = newProduct(10);
+        long expiring = nextOrderId();
+        long stillHeld = nextOrderId();
+        reservationService.reserve(reserveOf(expiring, productId, 4));
+        reservationService.reserve(reserveOf(stillHeld, productId, 3));
+        makeOverdue(expiring);
+
+        reservationService.expireOverdue(LocalDateTime.now());
+        reservationService.expireOverdue(LocalDateTime.now());
+
+        assertEquals(3, reload(productId).totalReserved());
+        assertEquals(ReservationStatus.RESERVED, statusOf(stillHeld));
+    }
+
+    @Test
+    public void aDecidedReservationIsNeverExpiredEvenWhenItsDeadlinePassed() {
+        String productId = newProduct(10);
+        long confirmed = nextOrderId();
+        long released = nextOrderId();
+        reservationService.reserve(reserveOf(confirmed, productId, 2));
+        reservationService.reserve(reserveOf(released, productId, 3));
+        reservationService.confirm(confirmed);
+        reservationService.release(released);
+        makeOverdue(confirmed);
+        makeOverdue(released);
+
+        reservationService.expireOverdue(LocalDateTime.now());
+
+        assertEquals(ReservationStatus.CONFIRMED, statusOf(confirmed));
+        assertEquals(ReservationStatus.RELEASED, statusOf(released));
+        Product product = reload(productId);
+        assertEquals(8, product.totalOnHand());
+        assertEquals(0, product.totalReserved());
+    }
+
+    @Test
+    public void anExpiredReservationCannotBeConfirmedButReleaseAndReplayStaySafe() {
+        String productId = newProduct(10);
+        long orderId = nextOrderId();
+        reservationService.reserve(reserveOf(orderId, productId, 4));
+        makeOverdue(orderId);
+        reservationService.expireOverdue(LocalDateTime.now());
+
+        assertThrows(IllegalStateException.class, () -> reservationService.confirm(orderId));
+
+        assertEquals(
+                ReservationStatus.EXPIRED, reservationService.release(orderId).orElseThrow().status);
+        assertEquals(0, reload(productId).totalReserved());
+
+        ReservationOutcome replay = reservationService.reserve(reserveOf(orderId, productId, 4));
+        assertInstanceOf(ReservationOutcome.Rejected.class, replay);
+        assertEquals(0, reload(productId).totalReserved());
     }
 }
