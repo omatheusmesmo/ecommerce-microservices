@@ -162,17 +162,25 @@ services:
         condition: service_healthy
       order-service:
         condition: service_started
+      payment-service:
+        condition: service_started
     networks:
       - ecommerce-network
     environment:
-      # Pass PostgreSQL credentials to substitute in connector config
+      # Pass PostgreSQL credentials to substitute in each connector config
       POSTGRES_HOSTNAME: postgres
       POSTGRES_PORT: 5432
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
+      PAYMENT_POSTGRES_HOSTNAME: postgres-payment
+      PAYMENT_POSTGRES_PORT: 5432
+      PAYMENT_POSTGRES_USER: ${PAYMENT_POSTGRES_USER}
+      PAYMENT_POSTGRES_PASSWORD: ${PAYMENT_POSTGRES_PASSWORD}
+      PAYMENT_POSTGRES_DB: ${PAYMENT_POSTGRES_DB}
     volumes:
-      - ./order-service/debezium-connector-config.json:/config/connector-template.json:ro
+      - ./order-service/debezium-connector-config.json:/config/order-connector-template.json:ro
+      - ./payment-service/debezium-connector-config.json:/config/payment-connector-template.json:ro
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
@@ -186,45 +194,46 @@ services:
         done
         echo '✅ Kafka Connect is ready!'
 
-        echo '🔧 Preparing connector configuration with environment variables...'
-        # Use envsubst ONLY for specific variables (preserve ${routedByValue} for Debezium)
-        envsubst '$$POSTGRES_HOSTNAME $$POSTGRES_PORT $$POSTGRES_USER $$POSTGRES_PASSWORD $$POSTGRES_DB' < /config/connector-template.json > /tmp/connector.json
+        register_connector() {
+          NAME="$$1"; TEMPLATE="$$2"; DB_HOST="$$3"; DB_PORT="$$4"; DB_USER="$$5"; DB_PASS="$$6"; DB_NAME="$$7"
 
-        echo '📋 Checking if connector exists and deleting if found...'
-        EXISTING=$$(curl -s http://kafka-connect:8083/connectors)
-        if echo "$$EXISTING" | grep -q 'order-service-outbox-connector'; then
-          echo '🗑️  Deleting existing connector...'
-          curl -s -X DELETE http://kafka-connect:8083/connectors/order-service-outbox-connector
-          sleep 3
-        fi
+          echo "🔧 Preparing $$NAME configuration with environment variables..."
+          # Use envsubst ONLY for specific variables (preserve ${routedByValue} for Debezium)
+          POSTGRES_HOSTNAME="$$DB_HOST" POSTGRES_PORT="$$DB_PORT" POSTGRES_USER="$$DB_USER" POSTGRES_PASSWORD="$$DB_PASS" POSTGRES_DB="$$DB_NAME" \
+            envsubst '$$POSTGRES_HOSTNAME $$POSTGRES_PORT $$POSTGRES_USER $$POSTGRES_PASSWORD $$POSTGRES_DB' < "$$TEMPLATE" > /tmp/connector.json
 
-        echo '🔧 Registering Debezium outbox connector...'
-        echo ''
+          echo "📋 Checking if $$NAME exists and deleting if found..."
+          EXISTING=$$(curl -s http://kafka-connect:8083/connectors)
+          if echo "$$EXISTING" | grep -q "$$NAME"; then
+            echo '🗑️  Deleting existing connector...'
+            curl -s -X DELETE "http://kafka-connect:8083/connectors/$$NAME"
+            sleep 3
+          fi
 
-        # Register connector
-        HTTP_CODE=$$(curl -s -o /tmp/response.json -w "%{http_code}" -X POST http://kafka-connect:8083/connectors \
-          -H "Content-Type: application/json" \
-          -d @/tmp/connector.json)
+          echo "🔧 Registering $$NAME..."
+          HTTP_CODE=$$(curl -s -o /tmp/response.json -w "%{http_code}" -X POST http://kafka-connect:8083/connectors \
+            -H "Content-Type: application/json" \
+            -d @/tmp/connector.json)
 
-        echo "HTTP Status: [$$HTTP_CODE]"
-        echo "Response:"
-        cat /tmp/response.json | jq '.' 2>/dev/null || cat /tmp/response.json
-        echo ''
+          echo "HTTP Status: [$$HTTP_CODE]"
+          cat /tmp/response.json | jq '.' 2>/dev/null || cat /tmp/response.json
+          echo ''
 
-        if [ "$$HTTP_CODE" != "201" ]; then
-          echo "❌ Failed to register connector (HTTP $$HTTP_CODE)"
-          exit 1
-        fi
+          if [ "$$HTTP_CODE" != "201" ]; then
+            echo "❌ Failed to register $$NAME (HTTP $$HTTP_CODE)"
+            exit 1
+          fi
 
-        echo "✅ Connector registered successfully!"
+          echo "✅ $$NAME registered successfully!"
+          rm -f /tmp/connector.json /tmp/response.json
+          sleep 2
+          curl -s "http://kafka-connect:8083/connectors/$$NAME/status" | jq '.'
+        }
 
-        # Clean up
-        rm -f /tmp/connector.json /tmp/response.json
-
-        echo ''
-        echo '📊 Connector status:'
-        sleep 2
-        curl -s http://kafka-connect:8083/connectors/order-service-outbox-connector/status | jq '.'
+        register_connector order-service-outbox-connector /config/order-connector-template.json \
+          "$$POSTGRES_HOSTNAME" "$$POSTGRES_PORT" "$$POSTGRES_USER" "$$POSTGRES_PASSWORD" "$$POSTGRES_DB"
+        register_connector payment-service-outbox-connector /config/payment-connector-template.json \
+          "$$PAYMENT_POSTGRES_HOSTNAME" "$$PAYMENT_POSTGRES_PORT" "$$PAYMENT_POSTGRES_USER" "$$PAYMENT_POSTGRES_PASSWORD" "$$PAYMENT_POSTGRES_DB"
 
 
   # ========================================
@@ -257,6 +266,47 @@ services:
       interval: 10s
       timeout:  5s
       retries:  10
+      start_period: 60s
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+        reservations:
+          cpus: '0.25'
+          memory: 256M
+
+  # ========================================
+  # POSTGRESQL (Payment Service)
+  # ========================================
+  postgres-payment:
+    image: postgres:16-alpine
+    container_name: ecommerce-postgres-payment
+    ports:
+      - "5434:5432"
+    environment:
+      POSTGRES_DB: ${PAYMENT_POSTGRES_DB}
+      POSTGRES_USER: ${PAYMENT_POSTGRES_USER}
+      POSTGRES_PASSWORD: ${PAYMENT_POSTGRES_PASSWORD}
+    # Enable logical replication for Debezium CDC (Change Data Capture)
+    command:
+      - "postgres"
+      - "-c"
+      - "wal_level=logical"
+      - "-c"
+      - "max_replication_slots=4"
+      - "-c"
+      - "max_wal_senders=4"
+    volumes:
+      - postgres_payment_data:/var/lib/postgresql/data
+    networks:
+      - ecommerce-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PAYMENT_POSTGRES_USER} -d ${PAYMENT_POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
       start_period: 60s
     restart: unless-stopped
     deploy:
@@ -499,6 +549,46 @@ services:
           memory: 256M
 
   # ========================================
+  # PAYMENT SERVICE
+  # ========================================
+  payment-service:
+    build:
+      context: ./payment-service
+      dockerfile: src/main/docker/Dockerfile.native-micro-multistage
+    image: ecommerce/payment-service:native-micro
+    container_name: ecommerce-payment-service
+    ports:
+      - "8085:8080"
+    environment:
+      QUARKUS_DATASOURCE_JDBC_URL: ${PAYMENT_SERVICE_DB_URL}
+      QUARKUS_DATASOURCE_USERNAME: ${PAYMENT_SERVICE_DB_USER}
+      QUARKUS_DATASOURCE_PASSWORD: ${PAYMENT_SERVICE_DB_PASSWORD}
+      KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS}
+      QUARKUS_LOG_CONSOLE_JSON_ENABLED: ${LOG_JSON_ENABLED}
+      QUARKUS_LOG_LEVEL: ${LOG_LEVEL}
+      QUARKUS_HTTP_PORT: 8080
+      QUARKUS_HTTP_HOST: 0.0.0.0
+    networks:
+      - ecommerce-network
+    depends_on:
+      postgres-payment:
+        condition: service_healthy
+        restart: true
+      kafka:
+        condition: service_started
+      kafka-init:
+        condition: service_completed_successfully
+    restart: on-failure
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 512M
+        reservations:
+          cpus: '0.5'
+          memory: 256M
+
+  # ========================================
   # PRODUCT SERVICE
   # ========================================
   product-service:
@@ -646,6 +736,8 @@ volumes:
   zookeeper_log:
     driver: local
   postgres_auth_data:
+    driver: local
+  postgres_payment_data:
     driver: local
 
 # ========================================

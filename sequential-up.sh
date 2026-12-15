@@ -1,8 +1,8 @@
 #!/bin/bash
 
 # Services Configuration
-INFRA_SERVICES="zookeeper kafka kafka-init postgres postgres-auth mongodb redis prometheus grafana jaeger"
-APP_SERVICES="authentication-service product-service order-service notification-service"
+INFRA_SERVICES="zookeeper kafka kafka-init postgres postgres-auth postgres-payment mongodb redis prometheus grafana jaeger"
+APP_SERVICES="authentication-service product-service order-service payment-service notification-service"
 
 show_help() {
     echo "Usage: ./sequential-up.sh [up] [--build]"
@@ -42,7 +42,7 @@ for service in $APP_SERVICES; do
     echo "👉 Processing [$service]..."
     # Always enforce 'up -d' and append remaining user flags (like --build)
     docker-compose up -d $CLEAN_ARGS $service
-    
+
     if [ $? -ne 0 ]; then
         echo "❌ Error: Failed to start $service. Aborting."
         exit 1

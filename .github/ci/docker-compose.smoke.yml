@@ -40,6 +40,7 @@ services:
       "
       kafka-topics --create --if-not-exists --bootstrap-server kafka:9092 --topic outbox.event.Order --partitions 3 --replication-factor 1
       kafka-topics --create --if-not-exists --bootstrap-server kafka:9092 --topic outbox.event.Order.dlq --partitions 3 --replication-factor 1
+      kafka-topics --create --if-not-exists --bootstrap-server kafka:9092 --topic outbox.event.Payment --partitions 3 --replication-factor 1
       kafka-topics --create --if-not-exists --bootstrap-server kafka:9092 --topic product-created --partitions 3 --replication-factor 1
       kafka-topics --create --if-not-exists --bootstrap-server kafka:9092 --topic product-updated --partitions 3 --replication-factor 1
       kafka-topics --create --if-not-exists --bootstrap-server kafka:9092 --topic product-deleted --partitions 3 --replication-factor 1
@@ -57,6 +58,18 @@ services:
       POSTGRES_PASSWORD: smoketest
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U admin -d orderdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  postgres-payment:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: paymentdb
+      POSTGRES_USER: paymentuser
+      POSTGRES_PASSWORD: smoketest
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U paymentuser -d paymentdb"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -134,6 +147,23 @@ services:
       - ./publicKey.pem:/work/publicKey.pem:ro
     depends_on:
       postgres:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+
+  payment-service:
+    image: ghcr.io/${REPO_OWNER}/payment-service:${IMAGE_TAG}
+    ports:
+      - "8080:8080"
+    environment:
+      QUARKUS_DATASOURCE_JDBC_URL: jdbc:postgresql://postgres-payment:5432/paymentdb
+      QUARKUS_DATASOURCE_USERNAME: paymentuser
+      QUARKUS_DATASOURCE_PASSWORD: smoketest
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      QUARKUS_HTTP_PORT: 8080
+      QUARKUS_HTTP_HOST: 0.0.0.0
+    depends_on:
+      postgres-payment:
         condition: service_healthy
       kafka-init:
         condition: service_completed_successfully

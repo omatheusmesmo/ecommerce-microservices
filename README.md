@@ -13,6 +13,7 @@ The system is composed of loose-coupled microservices that communicate synchrono
 | **Authentication Service** | Quarkus, PostgreSQL, Redis | `8080` | Manages identity, JWT issuance (ECC), registration, and RBAC. |
 | **Order Service** | Quarkus, PostgreSQL, Outbox | `8081` | Manages order lifecycle with transactional outbox pattern for reliable event publishing. |
 | **Product Service** | Quarkus, MongoDB, Redis | `8082` | Manages product catalog, stock levels, and category listings. |
+| **Payment Service** | Quarkus, PostgreSQL, Outbox | `8085` | Processes payments for orders and publishes the outcome through the transactional outbox. |
 | **Notification Service** | Quarkus, Kafka | `8083` | Consumes events from Kafka to send emails (Discord, Brevo). |
 | **Kafka Connect** | Debezium | `8084` | CDC connector for capturing changes from outbox table and publishing to Kafka. |
 
@@ -22,6 +23,7 @@ The system is composed of loose-coupled microservices that communicate synchrono
 | :--- | :--- | :--- |
 | **PostgreSQL** | `5432` | Order and Auth databases (with logical replication for CDC) |
 | **PostgreSQL Auth** | `5433` | Authentication service database |
+| **PostgreSQL Payment** | `5434` | Payment service database (with logical replication for CDC) |
 | **MongoDB** | `27017` | Product catalog database |
 | **Redis** | `6379` | Caching layer |
 | **Kafka** | `9092` (internal), `9093` (external) | Event streaming platform |
@@ -34,7 +36,7 @@ The system is composed of loose-coupled microservices that communicate synchrono
 ## 🎯 Key Features
 
 ### Transactional Outbox Pattern ✅
-- **Order Service** uses Debezium CDC for guaranteed event delivery
+- **Order Service** and **Payment Service** use Debezium CDC for guaranteed event delivery
 - Events are persisted in the `outbox` table within the same transaction as business data
 - Kafka Connect captures changes and publishes to Kafka topics
 - **No event loss** even if Kafka is temporarily unavailable
@@ -87,6 +89,7 @@ The system is composed of loose-coupled microservices that communicate synchrono
    # Check service health
    curl http://localhost:8081/q/health  # Order Service
    curl http://localhost:8082/q/health  # Product Service
+   curl http://localhost:8085/q/health  # Payment Service
    curl http://localhost:8083/q/health  # Notification Service
 
    # Check Kafka Connect
@@ -94,6 +97,7 @@ The system is composed of loose-coupled microservices that communicate synchrono
 
    # Check Debezium connector status
    curl http://localhost:8084/connectors/order-service-outbox-connector/status
+   curl http://localhost:8084/connectors/payment-service-outbox-connector/status
    ```
 
 ### Testing the Outbox Pattern
@@ -187,6 +191,12 @@ cd order-service
 **Product Service:**
 ```bash
 cd product-service
+./mvnw quarkus:dev
+```
+
+**Payment Service:**
+```bash
+cd payment-service
 ./mvnw quarkus:dev
 ```
 

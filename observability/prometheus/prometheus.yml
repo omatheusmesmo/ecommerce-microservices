@@ -13,6 +13,13 @@ scrape_configs:
     metrics_path: '/q/metrics'
     scrape_interval: 10s
 
+  # Payment Service
+  - job_name: 'payment-service'
+    static_configs:
+      - targets: ['payment-service:8080']
+    metrics_path: '/q/metrics'
+    scrape_interval: 10s
+
   # Product Service
   - job_name: 'product-service'
     static_configs:

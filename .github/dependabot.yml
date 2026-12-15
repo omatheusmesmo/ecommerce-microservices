@@ -39,6 +39,14 @@ updates:
       - "order-service"
 
   - package-ecosystem: "docker"
+    directory: "/payment-service/src/main/docker"
+    schedule:
+      interval: "weekly"
+    labels:
+      - "dependencies"
+      - "payment-service"
+
+  - package-ecosystem: "docker"
     directory: "/notification-service/src/main/docker"
     schedule:
       interval: "weekly"
