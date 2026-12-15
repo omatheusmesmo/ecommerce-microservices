@@ -13,7 +13,7 @@ The system is composed of loose-coupled microservices that communicate synchrono
 | **Authentication Service** | Quarkus, PostgreSQL, Redis | `8080` | Manages identity, JWT issuance (ECC), registration, and RBAC. |
 | **Order Service** | Quarkus, PostgreSQL, Outbox | `8081` | Manages order lifecycle with transactional outbox pattern for reliable event publishing. |
 | **Product Service** | Quarkus, MongoDB, Redis | `8082` | Manages product catalog, stock levels, and category listings. |
-| **Payment Service** | Quarkus, PostgreSQL, Outbox | `8085` | Processes payments for orders and publishes the outcome through the transactional outbox. By default it decides with a local rule; with `PAYMENT_PROVIDER=abacatepay` it creates a Pix and settles it from the AbacatePay webhook (`POST /webhooks/abacatepay`, the only public route). |
+| **Payment Service** | Quarkus, PostgreSQL, Outbox | `8085` | Processes payments for orders and publishes the outcome through the transactional outbox. By default it decides with a local rule; with `PAYMENT_PROVIDER=abacatepay` it creates a Pix, or serves a card payment page, and settles them from the AbacatePay webhook. Its public routes are `POST /webhooks/abacatepay` and the card page under `/pay/{token}`, which is reachable only with the link the order shows its owner. |
 | **MCP Service** | Quarkus, MCP | `8086` | Exposes the catalog and orders to AI assistants over the Model Context Protocol, at `/mcp`. |
 | **Notification Service** | Quarkus, Kafka | `8083` | Consumes events from Kafka to send emails (Discord, Brevo). |
 | **Kafka Connect** | Debezium | `8084` | CDC connector for capturing changes from outbox table and publishing to Kafka. |
