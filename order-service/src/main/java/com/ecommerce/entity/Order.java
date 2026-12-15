@@ -34,6 +34,9 @@ public class Order extends PanacheEntity {
     @Column(unique = true)
     public String idempotencyKey;
 
+    @Column(length = 64)
+    public String ownerSubject;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 50)
     public OrderStatus status;
