@@ -47,6 +47,14 @@ updates:
       - "payment-service"
 
   - package-ecosystem: "docker"
+    directory: "/mcp-service/src/main/docker"
+    schedule:
+      interval: "weekly"
+    labels:
+      - "dependencies"
+      - "mcp-service"
+
+  - package-ecosystem: "docker"
     directory: "/notification-service/src/main/docker"
     schedule:
       interval: "weekly"

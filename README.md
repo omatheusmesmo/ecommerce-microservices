@@ -14,6 +14,7 @@ The system is composed of loose-coupled microservices that communicate synchrono
 | **Order Service** | Quarkus, PostgreSQL, Outbox | `8081` | Manages order lifecycle with transactional outbox pattern for reliable event publishing. |
 | **Product Service** | Quarkus, MongoDB, Redis | `8082` | Manages product catalog, stock levels, and category listings. |
 | **Payment Service** | Quarkus, PostgreSQL, Outbox | `8085` | Processes payments for orders and publishes the outcome through the transactional outbox. |
+| **MCP Service** | Quarkus, MCP | `8086` | Exposes the catalog and orders to AI assistants over the Model Context Protocol, at `/mcp`. |
 | **Notification Service** | Quarkus, Kafka | `8083` | Consumes events from Kafka to send emails (Discord, Brevo). |
 | **Kafka Connect** | Debezium | `8084` | CDC connector for capturing changes from outbox table and publishing to Kafka. |
 
@@ -197,6 +198,12 @@ cd product-service
 **Payment Service:**
 ```bash
 cd payment-service
+./mvnw quarkus:dev
+```
+
+**MCP Service:**
+```bash
+cd mcp-service
 ./mvnw quarkus:dev
 ```
 

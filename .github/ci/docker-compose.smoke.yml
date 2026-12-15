@@ -168,6 +168,19 @@ services:
       kafka-init:
         condition: service_completed_successfully
 
+  mcp-service:
+    image: ghcr.io/${REPO_OWNER}/mcp-service:${IMAGE_TAG}
+    ports:
+      - "8080:8080"
+    environment:
+      PRODUCT_SERVICE_URL: http://product-service:8080
+      ORDER_SERVICE_URL: http://order-service:8080
+      JWT_PUBLIC_KEY_LOCATION: /work/publicKey.pem
+      QUARKUS_HTTP_PORT: 8080
+      QUARKUS_HTTP_HOST: 0.0.0.0
+    volumes:
+      - ./publicKey.pem:/work/publicKey.pem:ro
+
   product-service:
     image: ghcr.io/${REPO_OWNER}/product-service:${IMAGE_TAG}
     ports:
