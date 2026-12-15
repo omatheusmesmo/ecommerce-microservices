@@ -179,4 +179,11 @@ class AbacatePayGatewayTest {
         assertThrows(
                 WebApplicationException.class, () -> gateway.chargeCard(77L, new BigDecimal("50.00"), "BRL", CARD));
     }
+
+    @Test
+    void chargeCard_anAmountOrCurrencyItCannotCharge_isDeclinedWithoutCallingAbacatePay() {
+        assertInstanceOf(ChargeResult.Declined.class, gateway.chargeCard(77L, new BigDecimal("50.00"), "USD", CARD));
+        assertInstanceOf(ChargeResult.Declined.class, gateway.chargeCard(77L, new BigDecimal("50.005"), "BRL", CARD));
+        assertTrue(AbacatePayStub.bodies().isEmpty());
+    }
 }

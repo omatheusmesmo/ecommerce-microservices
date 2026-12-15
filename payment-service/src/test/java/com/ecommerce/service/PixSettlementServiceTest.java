@@ -182,4 +182,65 @@ class PixSettlementServiceTest {
         assertEquals(PaymentStatus.DECLINED, statusOf(orderId));
         assertEquals(List.of("PaymentDeclined"), eventTypesOf(orderId));
     }
+
+    private PixSettlementService settlementWith(PixStatusChecker checker, SimpleMeterRegistry meters) {
+        return new PixSettlementService(publisher, checker, meters, Duration.ofMinutes(2));
+    }
+
+    private long committedCard(String chargeId) {
+        long orderId = ORDER_IDS.incrementAndGet();
+        QuarkusTransaction.requiringNew().run(() -> {
+            Payment payment = Payment.awaitingCard(
+                    orderId,
+                    new BigDecimal("50.00"),
+                    "BRL",
+                    "tok" + orderId,
+                    LocalDateTime.now().minusHours(1));
+            payment.providerChargeId = chargeId;
+            payment.persist();
+        });
+        return orderId;
+    }
+
+    @Test
+    void expireOverdue_aCardThatTheBankHasNotConfirmedStaysPendingAndIsNotReadBack() {
+        long orderId = committedCard("card_" + ORDER_IDS.incrementAndGet());
+        PixSettlementService settlement = settlementWith(
+                chargeId -> {
+                    throw new AssertionError("the check route is for a Pix only");
+                },
+                new SimpleMeterRegistry());
+
+        assertEquals(0, settlement.expireOverdue());
+
+        assertEquals(PaymentStatus.PENDING, statusOf(orderId));
+    }
+
+    @Test
+    void confirmPaid_aCardWhoseChargeWasNeverStored_isFoundByTheOrderInItsMetadata() {
+        long orderId = committedCard(null);
+        PixSettlementService settlement = settlementWith(chargeId -> "PAID", new SimpleMeterRegistry());
+
+        QuarkusTransaction.requiringNew()
+                .run(() -> settlement.confirmPaid(
+                        "log_card_" + orderId, "card_unseen_" + orderId, String.valueOf(orderId)));
+
+        assertEquals(PaymentStatus.APPROVED, statusOf(orderId));
+        assertEquals(List.of("PaymentApproved"), eventTypesOf(orderId));
+    }
+
+    @Test
+    void confirmPaid_aChargeNoPaymentKnows_isCountedAsMoneyToRefund() {
+        SimpleMeterRegistry meters = new SimpleMeterRegistry();
+        PixSettlementService settlement = settlementWith(chargeId -> "PAID", meters);
+        long orderId = ORDER_IDS.incrementAndGet();
+
+        QuarkusTransaction.requiringNew()
+                .run(() -> settlement.confirmPaid("log_x_" + orderId, "card_x_" + orderId, "999"));
+        QuarkusTransaction.requiringNew()
+                .run(() -> settlement.confirmPaid("log_y_" + orderId, "card_y_" + orderId, null));
+
+        assertEquals(
+                2.0, meters.counter(PixSettlementService.UNKNOWN_CHARGE_METRIC).count());
+    }
 }
