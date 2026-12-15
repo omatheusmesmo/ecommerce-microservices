@@ -1,5 +1,6 @@
 package com.ecommerce.consumer;
 
+import com.ecommerce.command.CancelPaymentCommand;
 import com.ecommerce.command.ProcessPaymentCommand;
 import com.ecommerce.service.PaymentService;
 import io.smallrye.mutiny.Uni;
@@ -23,6 +24,7 @@ import tools.jackson.databind.ObjectMapper;
 public class PaymentCommandConsumer {
 
     public static final String PROCESS_PAYMENT = "ProcessPayment";
+    public static final String CANCEL_PAYMENT = "CancelPayment";
 
     private static final Logger LOG = Logger.getLogger(PaymentCommandConsumer.class);
 
@@ -51,6 +53,10 @@ public class PaymentCommandConsumer {
         try {
             if (PROCESS_PAYMENT.equals(eventType)) {
                 paymentService.process(objectMapper.readValue(payload, ProcessPaymentCommand.class));
+            } else if (CANCEL_PAYMENT.equals(eventType)) {
+                paymentService.cancel(objectMapper
+                        .readValue(payload, CancelPaymentCommand.class)
+                        .orderId());
             } else {
                 LOG.debugf("[KAFKA] Ignoring command not addressed to payments: %s", eventType);
             }

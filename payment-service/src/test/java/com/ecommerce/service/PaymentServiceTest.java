@@ -12,6 +12,7 @@ import io.quarkus.test.TestTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.Test;
@@ -96,6 +97,40 @@ class PaymentServiceTest {
 
     private ProcessPaymentCommand command(long orderId, String amount) {
         return new ProcessPaymentCommand(orderId, new BigDecimal(amount), "BRL");
+    }
+
+    @Test
+    @TestTransaction
+    void cancel_aPendingPix_declinesItWithoutAnnouncingAnything() {
+        long orderId = ORDER_IDS.incrementAndGet();
+        Payment.pending(
+                        orderId,
+                        new BigDecimal("50.00"),
+                        "BRL",
+                        "pix_char_" + orderId,
+                        "code",
+                        "qr",
+                        LocalDateTime.now().plusMinutes(10))
+                .persist();
+
+        paymentService.cancel(orderId);
+
+        Payment payment = Payment.findById(orderId);
+        assertEquals(PaymentStatus.DECLINED, payment.status);
+        assertEquals("The order was cancelled", payment.declineReason);
+        assertEquals(0, OutboxEvent.count("aggregateId", String.valueOf(orderId)));
+    }
+
+    @Test
+    @TestTransaction
+    void cancel_anApprovedOrUnknownPayment_changesNothing() {
+        long approved = ORDER_IDS.incrementAndGet();
+        paymentService.process(command(approved, "50.00"));
+
+        paymentService.cancel(approved);
+        paymentService.cancel(ORDER_IDS.incrementAndGet());
+
+        assertEquals(PaymentStatus.APPROVED, ((Payment) Payment.findById(approved)).status);
     }
 
     private OutboxEvent onlyOutboxEventFor(long orderId) {
