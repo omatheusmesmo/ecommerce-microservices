@@ -34,7 +34,7 @@ jobs:
       # not already in ~/.m2 — warm it first so the scan doesn't depend
       # on network access to Maven Central.
       - name: Warm local Maven repository
-        run: mvn -B dependency:resolve -ntp
+        run: bash ${{ github.workspace }}/scripts/mvn-retry.sh -B dependency:resolve -ntp
 
       - name: Generate SBOM (CycloneDX)
         uses: aquasecurity/trivy-action@v0.36.0

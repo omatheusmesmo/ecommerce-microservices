@@ -53,7 +53,7 @@ jobs:
 
       - name: Build & test
         working-directory: ${{ matrix.service }}
-        run: mvn -B clean test
+        run: bash ${{ github.workspace }}/scripts/mvn-retry.sh -B clean test
 
       - name: Check the committed pacts match the consumer tests
         run: |

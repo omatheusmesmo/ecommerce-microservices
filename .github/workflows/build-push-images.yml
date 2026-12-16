@@ -42,7 +42,7 @@ jobs:
 
       - name: Package (fast-jar)
         working-directory: ${{ matrix.service }}
-        run: mvn -B clean package -Dquarkus.package.jar.type=fast-jar -DskipTests -ntp
+        run: bash ${{ github.workspace }}/scripts/mvn-retry.sh -B clean package -Dquarkus.package.jar.type=fast-jar -DskipTests -ntp
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
@@ -137,7 +137,7 @@ jobs:
 
       - name: Build native executable (container build)
         working-directory: ${{ matrix.service }}
-        run: mvn -B clean package -Dnative -Dquarkus.native.container-build=true -DskipTests -ntp
+        run: bash ${{ github.workspace }}/scripts/mvn-retry.sh -B clean package -Dnative -Dquarkus.native.container-build=true -DskipTests -ntp
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
