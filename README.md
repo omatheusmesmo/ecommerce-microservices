@@ -32,6 +32,7 @@ The system is composed of loose-coupled microservices that communicate synchrono
 | **Kafka Connect** | `8084` | Debezium CDC connector |
 | **Prometheus** | `9090` | Metrics collection |
 | **Grafana** | `3000` | Monitoring dashboards |
+| **Apicurio Registry** | `8087` | Optional, used to check the event schemas for compatibility. Started with `docker compose --profile schema-registry up -d apicurio-registry` |
 | **Jaeger** | `16686` | Distributed tracing |
 
 ## 🎯 Key Features
