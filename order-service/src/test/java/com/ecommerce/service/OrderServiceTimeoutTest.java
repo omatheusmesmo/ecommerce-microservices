@@ -19,7 +19,7 @@ class OrderServiceTimeoutTest {
 
     @Test
     void findAll_exceedingTimeout_throwsTimeoutException() {
-        assertThrows(TimeoutException.class, () -> orderService.findAll());
+        assertThrows(TimeoutException.class, () -> orderService.findAll(0, 20));
     }
 
     public static class TinyTimeoutProfile implements QuarkusTestProfile {

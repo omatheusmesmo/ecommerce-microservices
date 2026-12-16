@@ -13,6 +13,8 @@ import java.util.Optional;
 @ApplicationScoped
 public class OrderRepository implements PanacheRepository<Order> {
 
+    private static final Sort NEWEST_FIRST = Sort.descending("createdAt", "id");
+
     public Optional<Order> findByIdWithItems(Long id) {
         return find(
                         "SELECT o FROM Order o " + "LEFT JOIN FETCH o.items " + "WHERE o.id = :  id",
@@ -20,18 +22,20 @@ public class OrderRepository implements PanacheRepository<Order> {
                 .firstResultOptional();
     }
 
-    public List<Order> findByStatus(OrderStatus status) {
-        return list("status", status);
+    public List<Order> findNewestFirst(int page, int size) {
+        return findAll(NEWEST_FIRST).page(page, size).list();
     }
 
-    public List<Order> findByCustomerEmail(String email) {
-        return list("customerEmail", email);
+    public List<Order> findByStatus(OrderStatus status, int page, int size) {
+        return find("status", NEWEST_FIRST, status).page(page, size).list();
+    }
+
+    public List<Order> findByCustomerEmail(String email, int page, int size) {
+        return find("customerEmail", NEWEST_FIRST, email).page(page, size).list();
     }
 
     public List<Order> findByOwnerSubject(String ownerSubject, int page, int size) {
-        return find("ownerSubject", Sort.descending("createdAt", "id"), ownerSubject)
-                .page(page, size)
-                .list();
+        return find("ownerSubject", NEWEST_FIRST, ownerSubject).page(page, size).list();
     }
 
     public Optional<Order> findByIdempotencyKey(String idempotencyKey) {

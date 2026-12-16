@@ -110,10 +110,10 @@ public class OrderService {
     }
 
     @Timeout(value = 5, unit = ChronoUnit.SECONDS)
-    public List<OrderResponse> findAll() {
-        LOG.debug("Listing all orders");
+    public List<OrderResponse> findAll(int page, int size) {
+        LOG.debugf("Listing orders, page %d", page);
 
-        return orderRepository.listAll().stream()
+        return orderRepository.findNewestFirst(page, size).stream()
                 .map(OrderResponse::fromWithoutItems)
                 .toList();
     }
@@ -131,19 +131,19 @@ public class OrderService {
     }
 
     @Timeout(value = 5, unit = ChronoUnit.SECONDS)
-    public List<OrderResponse> findByStatus(OrderStatus status) {
+    public List<OrderResponse> findByStatus(OrderStatus status, int page, int size) {
         LOG.debugf("Finding orders by status: %s", status);
 
-        return orderRepository.findByStatus(status).stream()
+        return orderRepository.findByStatus(status, page, size).stream()
                 .map(OrderResponse::fromWithoutItems)
                 .toList();
     }
 
     @Timeout(value = 5, unit = ChronoUnit.SECONDS)
-    public List<OrderResponse> findByCustomerEmail(String email) {
+    public List<OrderResponse> findByCustomerEmail(String email, int page, int size) {
         LOG.debugf("Finding orders by customer email: %s", email);
 
-        return orderRepository.findByCustomerEmail(email).stream()
+        return orderRepository.findByCustomerEmail(email, page, size).stream()
                 .map(OrderResponse::fromWithoutItems)
                 .toList();
     }

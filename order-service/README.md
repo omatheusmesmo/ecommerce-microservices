@@ -79,7 +79,7 @@ All endpoints return JSON responses. Use `Content-Type: application/json` for PO
 ### List All Orders
 
 - **GET** `/orders`
-- Returns a list of orders without items.
+- Returns a page of orders without items, newest first. Optional `page` (from 0, default 0) and `size` (1 to 100, default 20).
 
 ### Get Order by ID
 
@@ -90,10 +90,12 @@ All endpoints return JSON responses. Use `Content-Type: application/json` for PO
 
 - **GET** `/orders/status/{status}`
 - Status: PENDING, CONFIRMED, SHIPPED, DELIVERED, CANCELLED
+- Same `page` and `size` as the listing above.
 
 ### Get Orders by Customer Email
 
 - **GET** `/orders/customer/{email}`
+- Same `page` and `size` as the listing above.
 
 ### Update Order Status
 

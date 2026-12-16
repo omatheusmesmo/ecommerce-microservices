@@ -56,9 +56,11 @@ public class OrderResource {
 
     @GET
     @RolesAllowed("ADMIN")
-    public List<OrderResponse> findAll() {
-        LOG.info("GET /orders - Listing all orders");
-        return orderService.findAll();
+    public List<OrderResponse> findAll(
+            @QueryParam("page") @DefaultValue("0") @Min(0) int page,
+            @QueryParam("size") @DefaultValue("20") @Min(1) @Max(100) int size) {
+        LOG.info("GET /orders - Listing orders");
+        return orderService.findAll(page, size);
     }
 
     @GET
@@ -82,17 +84,23 @@ public class OrderResource {
     @GET
     @Path("/status/{status}")
     @RolesAllowed("ADMIN")
-    public List<OrderResponse> findByStatus(@PathParam("status") OrderStatus status) {
+    public List<OrderResponse> findByStatus(
+            @PathParam("status") OrderStatus status,
+            @QueryParam("page") @DefaultValue("0") @Min(0) int page,
+            @QueryParam("size") @DefaultValue("20") @Min(1) @Max(100) int size) {
         LOG.infof("GET /orders/status/%s", status);
-        return orderService.findByStatus(status);
+        return orderService.findByStatus(status, page, size);
     }
 
     @GET
     @Path("/customer/{email}")
     @RolesAllowed("ADMIN")
-    public List<OrderResponse> findByCustomerEmail(@PathParam("email") String email) {
+    public List<OrderResponse> findByCustomerEmail(
+            @PathParam("email") String email,
+            @QueryParam("page") @DefaultValue("0") @Min(0) int page,
+            @QueryParam("size") @DefaultValue("20") @Min(1) @Max(100) int size) {
         LOG.infof("GET /orders/customer/%s", email);
-        return orderService.findByCustomerEmail(email);
+        return orderService.findByCustomerEmail(email, page, size);
     }
 
     @PUT
