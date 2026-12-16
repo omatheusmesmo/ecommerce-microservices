@@ -1,0 +1,277 @@
+{
+  "consumer": {
+    "name": "notification-service"
+  },
+  "interactions": [
+    {
+      "comments": {
+        "testname": "com.ecommerce.consumer.OrderEventsContractTest.anOrderCreatedEvent_isReadAndNotified(List)"
+      },
+      "contents": {
+        "content": {
+          "createdAt": "2026-12-15T22:47:47.123456",
+          "customerEmail": "ana@example.com",
+          "customerName": "Ana Souza",
+          "items": [
+            {
+              "productId": "507f1f77bcf86cd799439011",
+              "productName": "Mouse",
+              "quantity": 2,
+              "subtotal": {
+                "amount": 99.8,
+                "currency": "BRL"
+              },
+              "unitPrice": {
+                "amount": 49.9,
+                "currency": "BRL"
+              }
+            }
+          ],
+          "orderId": 42,
+          "shippingCost": {
+            "amount": 10.0,
+            "currency": "BRL"
+          },
+          "status": "PENDING",
+          "totalAmount": {
+            "amount": 109.8,
+            "currency": "BRL"
+          }
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "an order created event",
+      "key": "d5cc1284",
+      "matchingRules": {
+        "body": {
+          "$.createdAt": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?"
+              }
+            ]
+          },
+          "$.customerEmail": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.customerName": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.items": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type",
+                "min": 1
+              }
+            ]
+          },
+          "$.items[*].productId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.items[*].productName": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.items[*].quantity": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          },
+          "$.items[*].subtotal.amount": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "decimal"
+              }
+            ]
+          },
+          "$.items[*].subtotal.currency": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.items[*].unitPrice.amount": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "decimal"
+              }
+            ]
+          },
+          "$.items[*].unitPrice.currency": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.orderId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          },
+          "$.shippingCost.amount": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "decimal"
+              }
+            ]
+          },
+          "$.shippingCost.currency": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.status": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "PENDING|CONFIRMED|SHIPPED|DELIVERED|CANCELLED"
+              }
+            ]
+          },
+          "$.totalAmount.amount": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "decimal"
+              }
+            ]
+          },
+          "$.totalAmount.currency": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        }
+      },
+      "metadata": {
+        "contentType": "application/json"
+      },
+      "pending": false,
+      "type": "Asynchronous/Messages"
+    },
+    {
+      "comments": {
+        "testname": "com.ecommerce.consumer.OrderEventsContractTest.anOrderStatusChangedEvent_isReadAndNotified(List)"
+      },
+      "contents": {
+        "content": {
+          "changedAt": "2026-12-15T22:47:47.123456",
+          "customerEmail": "ana@example.com",
+          "newStatus": "CONFIRMED",
+          "oldStatus": "PENDING",
+          "orderId": 42
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "an order status changed event",
+      "key": "67a784cc",
+      "matchingRules": {
+        "body": {
+          "$.changedAt": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?"
+              }
+            ]
+          },
+          "$.customerEmail": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.newStatus": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "PENDING|CONFIRMED|SHIPPED|DELIVERED|CANCELLED"
+              }
+            ]
+          },
+          "$.oldStatus": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "PENDING|CONFIRMED|SHIPPED|DELIVERED|CANCELLED"
+              }
+            ]
+          },
+          "$.orderId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          }
+        }
+      },
+      "metadata": {
+        "contentType": "application/json"
+      },
+      "pending": false,
+      "type": "Asynchronous/Messages"
+    }
+  ],
+  "metadata": {
+    "pact-jvm": {
+      "version": "4.7.7"
+    },
+    "pactSpecification": {
+      "version": "4.0"
+    }
+  },
+  "provider": {
+    "name": "order-service"
+  }
+}
