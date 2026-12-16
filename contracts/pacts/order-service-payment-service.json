@@ -1,0 +1,205 @@
+{
+  "consumer": {
+    "name": "order-service"
+  },
+  "interactions": [
+    {
+      "comments": {
+        "testname": "com.ecommerce.consumer.PaymentRepliesContractTest.aPaymentApprovedReply_namesTheOrder(List)"
+      },
+      "contents": {
+        "content": {
+          "orderId": 42
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "a payment approved reply",
+      "key": "d882bd21",
+      "matchingRules": {
+        "body": {
+          "$.orderId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "eventId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+              }
+            ]
+          }
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "eventId": "3f2b8c1e-7a4d-4e9b-9c1a-5d6e7f8a9b0c",
+        "eventType": "PaymentApproved"
+      },
+      "pending": false,
+      "type": "Asynchronous/Messages"
+    },
+    {
+      "comments": {
+        "testname": "com.ecommerce.consumer.PaymentRepliesContractTest.aPaymentDeclinedReply_carriesTheReasonTheSagaRecords(List)"
+      },
+      "contents": {
+        "content": {
+          "orderId": 42,
+          "reason": "Card declined"
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "a payment declined reply",
+      "key": "13d1d58",
+      "matchingRules": {
+        "body": {
+          "$.orderId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          },
+          "$.reason": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "eventId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+              }
+            ]
+          }
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "eventId": "3f2b8c1e-7a4d-4e9b-9c1a-5d6e7f8a9b0c",
+        "eventType": "PaymentDeclined"
+      },
+      "pending": false,
+      "type": "Asynchronous/Messages"
+    },
+    {
+      "comments": {
+        "testname": "com.ecommerce.consumer.PaymentRepliesContractTest.aPaymentPendingReply_carriesWhatTheCustomerNeedsToPay(List)"
+      },
+      "contents": {
+        "content": {
+          "brCode": "00020126580014br.gov.bcb.pix",
+          "chargeId": "bill_abc123",
+          "expiresAt": "2026-01-15T10:30:00",
+          "orderId": 42,
+          "paymentUrl": "https://pay.example.com/pay/token",
+          "qrCodeBase64": "iVBORw0KGgo="
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "a payment pending reply",
+      "key": "9120acef",
+      "matchingRules": {
+        "body": {
+          "$.brCode": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.chargeId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.expiresAt": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}.*"
+              }
+            ]
+          },
+          "$.orderId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          },
+          "$.paymentUrl": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.qrCodeBase64": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "eventId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+              }
+            ]
+          }
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "eventId": "3f2b8c1e-7a4d-4e9b-9c1a-5d6e7f8a9b0c",
+        "eventType": "PaymentPending"
+      },
+      "pending": false,
+      "type": "Asynchronous/Messages"
+    }
+  ],
+  "metadata": {
+    "pact-jvm": {
+      "version": "4.7.7"
+    },
+    "pactSpecification": {
+      "version": "4.0"
+    }
+  },
+  "provider": {
+    "name": "payment-service"
+  }
+}
