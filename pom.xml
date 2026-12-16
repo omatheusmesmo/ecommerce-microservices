@@ -29,6 +29,7 @@
     <quarkus-http-idempotency.version>0.4.0</quarkus-http-idempotency.version>
     <quarkus-mcp-server.version>3.0.0.Beta1</quarkus-mcp-server.version>
     <json-schema-validator.version>3.0.9</json-schema-validator.version>
+    <pact.version>4.7.7</pact.version>
     <spotless-plugin.version>3.10.0</spotless-plugin.version>
     <palantir-java-format.version>2.96.0</palantir-java-format.version>
   </properties>
@@ -67,6 +68,16 @@
         <groupId>com.networknt</groupId>
         <artifactId>json-schema-validator</artifactId>
         <version>${json-schema-validator.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>au.com.dius.pact.consumer</groupId>
+        <artifactId>junit5</artifactId>
+        <version>${pact.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>au.com.dius.pact.provider</groupId>
+        <artifactId>junit5</artifactId>
+        <version>${pact.version}</version>
       </dependency>
     </dependencies>
   </dependencyManagement>
