@@ -9,6 +9,9 @@
     <relativePath>../pom.xml</relativePath>
   </parent>
   <artifactId>payment-service</artifactId>
+  <properties>
+    <quarkus-wiremock.version>2.0.0</quarkus-wiremock.version>
+  </properties>
   <dependencies>
     <dependency>
       <groupId>io.quarkus</groupId>
@@ -79,6 +82,18 @@
     <dependency>
       <groupId>io.rest-assured</groupId>
       <artifactId>rest-assured</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>io.quarkiverse.wiremock</groupId>
+      <artifactId>quarkus-wiremock</artifactId>
+      <version>${quarkus-wiremock.version}</version>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>io.quarkiverse.wiremock</groupId>
+      <artifactId>quarkus-wiremock-test</artifactId>
+      <version>${quarkus-wiremock.version}</version>
       <scope>test</scope>
     </dependency>
   </dependencies>
