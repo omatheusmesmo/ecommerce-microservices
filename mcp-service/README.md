@@ -36,6 +36,10 @@ The streamable HTTP transport is served at `/mcp`, with `quarkus-mcp-server-http
 
 `/mcp` requires a JWT issued by the authentication-service. The token is forwarded as is to the downstream service, so the downstream services have the last word on what a role may do. Hiding a tool from a role only spares the assistant from offering actions that are bound to fail.
 
+## Audit
+
+Every tool call writes one line to the `mcp.audit` logger with the subject of the token, its roles, the tool, the outcome (`ok`, `refused` for a tool error, `failed`) and the duration. The arguments and the results are never logged: they carry emails and addresses, and the payment link of an order holds a payment token. For the same reason do not turn on the traffic logging of the MCP extension.
+
 ## Running
 
 ```bash
