@@ -1,0 +1,203 @@
+{
+  "consumer": {
+    "name": "order-service"
+  },
+  "interactions": [
+    {
+      "comments": {
+        "testname": "com.ecommerce.consumer.StockRepliesContractTest.aStockConfirmedReply_isHandedToTheSaga(List)"
+      },
+      "contents": {
+        "content": {
+          "orderId": 42
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "a stock confirmed reply",
+      "key": "c0a95447",
+      "matchingRules": {
+        "body": {
+          "$.orderId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "eventId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+              }
+            ]
+          }
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "eventId": "3f2b8c1e-7a4d-4e9b-9c1a-5d6e7f8a9b0c",
+        "eventType": "StockConfirmed"
+      },
+      "pending": false,
+      "type": "Asynchronous/Messages"
+    },
+    {
+      "comments": {
+        "testname": "com.ecommerce.consumer.StockRepliesContractTest.aStockRejectedReply_carriesTheReasonTheSagaRecords(List)"
+      },
+      "contents": {
+        "content": {
+          "orderId": 42,
+          "reason": "Insufficient stock for product 507f1f77bcf86cd799439011"
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "a stock rejected reply",
+      "key": "e1874e58",
+      "matchingRules": {
+        "body": {
+          "$.orderId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          },
+          "$.reason": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "eventId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+              }
+            ]
+          }
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "eventId": "3f2b8c1e-7a4d-4e9b-9c1a-5d6e7f8a9b0c",
+        "eventType": "StockRejected"
+      },
+      "pending": false,
+      "type": "Asynchronous/Messages"
+    },
+    {
+      "comments": {
+        "testname": "com.ecommerce.consumer.StockRepliesContractTest.aStockReleasedReply_isHandedToTheSaga(List)"
+      },
+      "contents": {
+        "content": {
+          "orderId": 42
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "a stock released reply",
+      "key": "741347d7",
+      "matchingRules": {
+        "body": {
+          "$.orderId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "eventId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+              }
+            ]
+          }
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "eventId": "3f2b8c1e-7a4d-4e9b-9c1a-5d6e7f8a9b0c",
+        "eventType": "StockReleased"
+      },
+      "pending": false,
+      "type": "Asynchronous/Messages"
+    },
+    {
+      "comments": {
+        "testname": "com.ecommerce.consumer.StockRepliesContractTest.aStockReservedReply_isHandedToTheSagaWithItsHeadersAndOrderId(List)"
+      },
+      "contents": {
+        "content": {
+          "orderId": 42
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "a stock reserved reply",
+      "key": "9f9c9d82",
+      "matchingRules": {
+        "body": {
+          "$.orderId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "eventId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+              }
+            ]
+          }
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "eventId": "3f2b8c1e-7a4d-4e9b-9c1a-5d6e7f8a9b0c",
+        "eventType": "StockReserved"
+      },
+      "pending": false,
+      "type": "Asynchronous/Messages"
+    }
+  ],
+  "metadata": {
+    "pact-jvm": {
+      "version": "4.7.7"
+    },
+    "pactSpecification": {
+      "version": "4.0"
+    }
+  },
+  "provider": {
+    "name": "product-service"
+  }
+}
