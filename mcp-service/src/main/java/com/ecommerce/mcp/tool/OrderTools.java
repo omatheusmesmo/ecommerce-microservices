@@ -12,6 +12,7 @@ import com.ecommerce.mcp.dto.OrderView;
 import com.ecommerce.mcp.dto.ProductView;
 import com.ecommerce.mcp.dto.ProfileView;
 import com.ecommerce.mcp.dto.SavedAddressView;
+import com.ecommerce.mcp.security.Audited;
 import io.quarkiverse.mcp.server.Tool;
 import io.quarkiverse.mcp.server.ToolArg;
 import io.quarkiverse.mcp.server.ToolCallException;
@@ -26,6 +27,7 @@ import org.eclipse.microprofile.rest.client.inject.RestClient;
  * MCP tools that place, read and cancel orders. The prices of an order come from the catalog and
  * never from the caller, and the roles of the caller are enforced by the order-service itself.
  */
+@Audited
 @Singleton
 public class OrderTools {
 

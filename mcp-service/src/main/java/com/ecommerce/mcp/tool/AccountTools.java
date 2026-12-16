@@ -3,6 +3,7 @@ package com.ecommerce.mcp.tool;
 import com.ecommerce.mcp.client.AuthClient;
 import com.ecommerce.mcp.dto.ProfileView;
 import com.ecommerce.mcp.dto.SavedAddressView;
+import com.ecommerce.mcp.security.Audited;
 import io.quarkiverse.mcp.server.Tool;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -13,6 +14,7 @@ import org.eclipse.microprofile.rest.client.inject.RestClient;
  * MCP tools that tell who the caller is and where they can receive an order. They read the data of
  * the owner of the token, so there is no way to ask for another person's profile.
  */
+@Audited
 @Singleton
 public class AccountTools {
 
