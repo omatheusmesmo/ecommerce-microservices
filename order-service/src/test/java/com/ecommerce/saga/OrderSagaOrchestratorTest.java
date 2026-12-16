@@ -153,17 +153,17 @@ class OrderSagaOrchestratorTest {
     @TestTransaction
     void everyOrderStatusChangeDrivenByTheSagaIsAnnouncedThroughTheOutbox() {
         Long orderId = persistOrderWithSaga();
-        long eventsBefore = OutboxEvent.count("aggregateType", "Order");
-        long commandsBefore = OutboxEvent.count("aggregateType", "OrderCommand");
+        long eventsBefore = outboxCount(orderId, "Order");
+        long commandsBefore = outboxCount(orderId, "OrderCommand");
 
         orchestrator.onStockReserved(orderId);
         orchestrator.onPaymentApproved(orderId);
         orchestrator.onStockConfirmed(orderId);
 
-        assertEquals(eventsBefore + 1, OutboxEvent.count("aggregateType", "Order"), "one status change announced");
+        assertEquals(eventsBefore + 1, outboxCount(orderId, "Order"), "one status change announced");
         assertEquals(
                 commandsBefore + 2,
-                OutboxEvent.count("aggregateType", "OrderCommand"),
+                outboxCount(orderId, "OrderCommand"),
                 "ProcessPayment and ConfirmStockReservation issued");
 
         OutboxEvent published = OutboxEvent.<OutboxEvent>find(
@@ -186,5 +186,9 @@ class OrderSagaOrchestratorTest {
     @TestTransaction
     void aReplyForAnUnknownOrderIsRejected() {
         assertThrows(NoSuchElementException.class, () -> orchestrator.onStockReserved(-1L));
+    }
+
+    private long outboxCount(Long orderId, String aggregateType) {
+        return OutboxEvent.count("aggregateType = ?1 and aggregateId = ?2", aggregateType, orderId.toString());
     }
 }
