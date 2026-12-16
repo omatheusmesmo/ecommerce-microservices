@@ -36,4 +36,4 @@ jobs:
           fetch-depth: 0
 
       - name: Check the schemas against main
-        run: scripts/check-schema-compatibility.sh "origin/${{ github.base_ref }}"
+        run: bash scripts/check-schema-compatibility.sh "origin/${{ github.base_ref }}"
