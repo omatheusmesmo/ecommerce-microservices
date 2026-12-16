@@ -609,6 +609,7 @@ services:
     environment:
       PRODUCT_SERVICE_URL: http://product-service:8080
       ORDER_SERVICE_URL: http://order-service:8080
+      AUTH_SERVICE_URL: http://authentication-service:8080
       JWT_PUBLIC_KEY_LOCATION: /work/publicKey.pem
       QUARKUS_LOG_CONSOLE_JSON_ENABLED: ${LOG_JSON_ENABLED}
       QUARKUS_LOG_LEVEL: ${LOG_LEVEL}
@@ -622,6 +623,8 @@ services:
       product-service:
         condition: service_started
       order-service:
+        condition: service_started
+      authentication-service:
         condition: service_started
     restart: on-failure
     deploy:
