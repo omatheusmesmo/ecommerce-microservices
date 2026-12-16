@@ -21,13 +21,16 @@ There is no broker. The pact files are committed in `pacts/`, and both sides run
 
 ## Changing an event
 
-1. Change the consumer test if the consumer needs the new shape, and run it: it rewrites the pact file.
+1. Change the consumer test if the consumer needs the new shape, and run it: it writes the pact file.
 2. Commit the pact file with the change.
 3. The provider build fails until the events it publishes satisfy the pact.
 
 A pact file that is out of date with its consumer test shows up as a diff after running the consumer tests.
 
+Pact merges what a test writes into the file that already exists, by interaction description. Adding or changing an interaction is picked up, but renaming or removing one leaves the old interaction in the file, and the provider keeps verifying it. After a rename or a removal, delete the pact file and run all the consumer tests of the module, so the file is rebuilt from every class that writes to it. Running `-Dpact.writer.overwrite=true` on a single test class is not a substitute: it replaces the whole file with that class's interactions only.
+
 ## Pitfalls
 
 - A pact file holds every interaction of a consumer and provider pair, so one verification class per pair must verify them all. A second class for the same pair fails with "cannot access a member ... with package access", because each one is handed interactions it does not implement.
-- The verifier finds the method of an interaction by its description inside the scanned package, and a description that starts with another interaction's description was handed to that interaction's method ("an order created event" and "an order created event for ..."). Keep descriptions of different pairs from starting alike.
+- The verifier looks for the method of an interaction by its description among every class of the scanned package, so a description must be unique across all the pacts verified from that package. Two classes with the same description ("an order created event" for the notification-service and for the product-service) collide.
+- A stale interaction in a pact file produces the same error as a collision. If a verification class runs more tests than it has methods, look for a leftover description in the pact file (see "Changing an event").
