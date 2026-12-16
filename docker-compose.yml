@@ -507,6 +507,33 @@ services:
           memory: 128M
 
   # ========================================
+  # APICURIO REGISTRY (optional)
+  # Not started by a plain "docker compose up". Run it with:
+  #   docker compose --profile schema-registry up -d apicurio-registry
+  # In-memory storage: schemas are lost when the container stops.
+  # ========================================
+  apicurio-registry:
+    image: quay.io/apicurio/apicurio-registry:3.4.1
+    container_name: ecommerce-apicurio-registry
+    profiles: ["schema-registry"]
+    ports:
+      - "8087:8080"
+    environment:
+      JAVA_OPTS_APPEND: -Xmx384m
+    networks:
+      - ecommerce-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/apis/registry/v3/system/info"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          memory: 700M
+
+  # ========================================
   # ORDER SERVICE
   # ========================================
   order-service:
