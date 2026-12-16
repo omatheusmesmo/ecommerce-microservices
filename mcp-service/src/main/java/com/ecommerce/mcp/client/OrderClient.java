@@ -11,7 +11,9 @@ import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
+import java.util.List;
 import org.eclipse.microprofile.rest.client.annotation.RegisterProvider;
 import org.eclipse.microprofile.rest.client.inject.RegisterRestClient;
 
@@ -24,6 +26,10 @@ public interface OrderClient {
 
     @POST
     OrderView create(CreateOrderBody order, @HeaderParam("Idempotency-Key") String idempotencyKey);
+
+    @GET
+    @Path("/mine")
+    List<OrderView> findMine(@QueryParam("page") int page, @QueryParam("size") int size);
 
     @GET
     @Path("/{id}")
