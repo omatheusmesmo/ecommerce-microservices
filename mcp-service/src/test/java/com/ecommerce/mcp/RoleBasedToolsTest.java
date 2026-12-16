@@ -30,11 +30,14 @@ class RoleBasedToolsTest {
             "list_my_addresses");
     private static final Set<String> ORDERS_OF_THE_CALLER =
             Set.of("create_order", "list_my_orders", "get_order", "cancel_order");
+    private static final Set<String> CATALOG_MANAGEMENT = Set.of("create_product");
+    private static final Set<String> ORDER_MANAGEMENT = Set.of("list_orders", "update_order_status");
 
     @BeforeEach
     void clearRecordedRequests() {
         DownstreamServicesStub.authorizations().clear();
         DownstreamServicesStub.orderBodies().clear();
+        DownstreamServicesStub.adminRequests().clear();
     }
 
     private static String tokenWithRole(String role) {
@@ -77,13 +80,15 @@ class RoleBasedToolsTest {
     }
 
     @Test
-    void aSellerSeesNoOrderTool() {
-        assertEquals(CATALOG_AND_ACCOUNT, visibleTools("SELLER"));
+    void aSellerSeesTheCatalogManagementButNoOrderTool() {
+        assertEquals(union(CATALOG_AND_ACCOUNT, CATALOG_MANAGEMENT), visibleTools("SELLER"));
     }
 
     @Test
-    void anAdministratorSeesTheOrderTools() {
-        assertEquals(union(CATALOG_AND_ACCOUNT, ORDERS_OF_THE_CALLER), visibleTools("ADMIN"));
+    void anAdministratorSeesEveryTool() {
+        assertEquals(
+                union(union(CATALOG_AND_ACCOUNT, ORDERS_OF_THE_CALLER), union(CATALOG_MANAGEMENT, ORDER_MANAGEMENT)),
+                visibleTools("ADMIN"));
     }
 
     @Test
@@ -98,6 +103,21 @@ class RoleBasedToolsTest {
                 .thenAssertResults();
 
         assertTrue(DownstreamServicesStub.authorizations().isEmpty());
+        client.disconnect();
+    }
+
+    @Test
+    void aCustomerCannotCallTheAdministratorTools() {
+        McpStreamableTestClient client = clientWithRole("CUSTOMER");
+
+        client.when()
+                .toolsCall("update_order_status")
+                .withArguments(Map.of("orderId", 42, "status", "SHIPPED"))
+                .withErrorAssert(error -> assertTrue(error.message().contains("Invalid tool name"), error::message))
+                .send()
+                .thenAssertResults();
+
+        assertTrue(DownstreamServicesStub.adminRequests().isEmpty());
         client.disconnect();
     }
 
