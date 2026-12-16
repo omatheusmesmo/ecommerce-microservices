@@ -8,6 +8,7 @@ There is no broker. The pact files are committed in `pacts/`, and both sides run
 | :--- | :--- | :--- |
 | `notification-service-product-service.json` | notification-service | product-service |
 | `notification-service-order-service.json` | notification-service | order-service |
+| `product-service-order-service.json` | product-service | order-service |
 
 ## How it works
 

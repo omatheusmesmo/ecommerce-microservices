@@ -1,0 +1,145 @@
+{
+  "consumer": {
+    "name": "product-service"
+  },
+  "interactions": [
+    {
+      "comments": {
+        "testname": "com.ecommerce.consumer.StockCommandsContractTest.aConfirmCommand_confirmsTheReservationAndRepliesStockConfirmed(List)"
+      },
+      "contents": {
+        "content": {
+          "orderId": 42
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "a confirm stock reservation command",
+      "key": "a3cd1675",
+      "matchingRules": {
+        "body": {
+          "$.orderId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          }
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "eventType": "ConfirmStockReservation"
+      },
+      "pending": false,
+      "type": "Asynchronous/Messages"
+    },
+    {
+      "comments": {
+        "testname": "com.ecommerce.consumer.StockCommandsContractTest.aReleaseCommand_releasesTheReservationAndRepliesStockReleased(List)"
+      },
+      "contents": {
+        "content": {
+          "orderId": 42
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "a release stock command",
+      "key": "a867a650",
+      "matchingRules": {
+        "body": {
+          "$.orderId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          }
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "eventType": "ReleaseStock"
+      },
+      "pending": false,
+      "type": "Asynchronous/Messages"
+    },
+    {
+      "comments": {
+        "testname": "com.ecommerce.consumer.StockCommandsContractTest.aReserveStockCommand_reservesTheItemsAndRepliesStockReserved(List)"
+      },
+      "contents": {
+        "content": {
+          "items": [
+            {
+              "productId": "507f1f77bcf86cd799439011",
+              "quantity": 2
+            }
+          ],
+          "orderId": 42
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "a reserve stock command",
+      "key": "480daa45",
+      "matchingRules": {
+        "body": {
+          "$.items": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type",
+                "min": 1
+              }
+            ]
+          },
+          "$.items[*].productId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.items[*].quantity": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          },
+          "$.orderId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          }
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "eventType": "ReserveStock"
+      },
+      "pending": false,
+      "type": "Asynchronous/Messages"
+    }
+  ],
+  "metadata": {
+    "pact-jvm": {
+      "version": "4.7.7"
+    },
+    "pactSpecification": {
+      "version": "4.0"
+    }
+  },
+  "provider": {
+    "name": "order-service"
+  }
+}
