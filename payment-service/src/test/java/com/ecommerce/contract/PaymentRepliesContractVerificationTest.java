@@ -48,16 +48,22 @@ class PaymentRepliesContractVerificationTest {
         context.verifyInteraction();
     }
 
-    @PactVerifyProvider("a payment pending reply")
-    MessageAndMetadata paymentPending() {
+    @PactVerifyProvider("a pix payment pending reply")
+    MessageAndMetadata pixPaymentPending() {
         return sent(new PaymentOutcome.Pending(
                 42L,
                 PaymentMethod.PIX,
                 "bill_abc123",
                 "00020126580014br.gov.bcb.pix",
                 "iVBORw0KGgo=",
-                "token",
+                null,
                 LocalDateTime.of(2026, 1, 15, 10, 30)));
+    }
+
+    @PactVerifyProvider("a card payment pending reply")
+    MessageAndMetadata cardPaymentPending() {
+        return sent(new PaymentOutcome.Pending(
+                42L, PaymentMethod.CARD, null, null, null, "token", LocalDateTime.of(2026, 1, 15, 10, 30)));
     }
 
     @PactVerifyProvider("a payment approved reply")

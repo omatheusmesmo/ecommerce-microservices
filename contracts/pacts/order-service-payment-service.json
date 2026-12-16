@@ -5,6 +5,69 @@
   "interactions": [
     {
       "comments": {
+        "testname": "com.ecommerce.consumer.PaymentRepliesContractTest.aCardPaymentPendingReply_carriesThePageTheCustomerOpens(List)"
+      },
+      "contents": {
+        "content": {
+          "expiresAt": "2026-01-15T10:30:00",
+          "orderId": 42,
+          "paymentUrl": "https://pay.example.com/pay/token"
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "a card payment pending reply",
+      "key": "df154d7d",
+      "matchingRules": {
+        "body": {
+          "$.expiresAt": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}.*"
+              }
+            ]
+          },
+          "$.orderId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          },
+          "$.paymentUrl": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "eventId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+              }
+            ]
+          }
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "eventId": "3f2b8c1e-7a4d-4e9b-9c1a-5d6e7f8a9b0c",
+        "eventType": "PaymentPending"
+      },
+      "pending": false,
+      "type": "Asynchronous/Messages"
+    },
+    {
+      "comments": {
         "testname": "com.ecommerce.consumer.PaymentRepliesContractTest.aPaymentApprovedReply_namesTheOrder(List)"
       },
       "contents": {
@@ -102,7 +165,7 @@
     },
     {
       "comments": {
-        "testname": "com.ecommerce.consumer.PaymentRepliesContractTest.aPaymentPendingReply_carriesWhatTheCustomerNeedsToPay(List)"
+        "testname": "com.ecommerce.consumer.PaymentRepliesContractTest.aPixPaymentPendingReply_carriesTheChargeTheCustomerPays(List)"
       },
       "contents": {
         "content": {
@@ -110,14 +173,13 @@
           "chargeId": "bill_abc123",
           "expiresAt": "2026-01-15T10:30:00",
           "orderId": 42,
-          "paymentUrl": "https://pay.example.com/pay/token",
           "qrCodeBase64": "iVBORw0KGgo="
         },
         "contentType": "application/json",
         "encoded": false
       },
-      "description": "a payment pending reply",
-      "key": "9120acef",
+      "description": "a pix payment pending reply",
+      "key": "603c78ae",
       "matchingRules": {
         "body": {
           "$.brCode": {
@@ -150,14 +212,6 @@
             "matchers": [
               {
                 "match": "integer"
-              }
-            ]
-          },
-          "$.paymentUrl": {
-            "combine": "AND",
-            "matchers": [
-              {
-                "match": "type"
               }
             ]
           },
