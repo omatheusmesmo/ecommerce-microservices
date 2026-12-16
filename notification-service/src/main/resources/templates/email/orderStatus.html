@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #333; margin: 0; padding: 0; background-color: #f4f4f4; }
+        .container { max-width: 600px; margin: 20px auto; background: white; border-radius: 10px; overflow: hidden; box-shadow: 0 0 20px rgba(0,0,0,0.1); }
+        .header { background: {gradient}; color: white; padding: 30px 20px; text-align: center; }
+        .header h1 { margin: 0; font-size: 28px; }
+        .content { padding: 30px 20px; text-align: center; }
+        .status-badge { display: inline-block; padding: 10px 25px; background: {color}; color: white; border-radius: 20px; font-weight: bold; font-size: 16px; margin: 20px 0; }
+        .order-number { font-size: 24px; color: {color}; margin: 20px 0; }
+        .footer { text-align: center; padding: 20px; background: #f8f9fa; color: #777; font-size: 12px; border-top: 1px solid #eee; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>{emoji} Order Update</h1>
+        </div>
+        <div class="content">
+            <p style="font-size: 18px;">{statusMessage}</p>
+            <div class="order-number">Order <strong>#{orderId}</strong></div>
+            <div class="status-badge">{status}</div>
+        </div>
+        <div class="footer">
+            <p><strong>E-commerce Microservices</strong></p>
+            <p>© 2026 E-commerce. All rights reserved.</p>
+        </div>
+    </div>
+</body>
+</html>
