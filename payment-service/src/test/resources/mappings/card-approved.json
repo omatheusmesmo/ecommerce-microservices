@@ -1,0 +1,24 @@
+{
+  "priority": 4,
+  "request": {
+    "method": "POST",
+    "urlPath": "/v2/transparents/create",
+    "headers": {
+      "Authorization": {
+        "equalTo": "Bearer abc_dev_e2e"
+      }
+    },
+    "bodyPatterns": [
+      {
+        "matchesJsonPath": "$.data[?(@.token == 'ctok_approved')]"
+      }
+    ]
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "body": "{\"data\":{\"id\":\"card_ok_{{randomValue length=8 type='ALPHANUMERIC'}}\",\"status\":\"APPROVED\"},\"error\":null,\"success\":true}"
+  }
+}

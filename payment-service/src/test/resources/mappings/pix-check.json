@@ -1,0 +1,13 @@
+{
+  "request": {
+    "method": "GET",
+    "urlPath": "/v2/transparents/check"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "body": "{\"data\":{\"id\":\"{{request.query.id}}\",\"status\":\"PENDING\"},\"error\":null,\"success\":true}"
+  }
+}

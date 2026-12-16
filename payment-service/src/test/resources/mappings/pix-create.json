@@ -1,0 +1,24 @@
+{
+  "priority": 5,
+  "request": {
+    "method": "POST",
+    "urlPath": "/v2/transparents/create",
+    "headers": {
+      "Authorization": {
+        "equalTo": "Bearer abc_dev_e2e"
+      }
+    },
+    "bodyPatterns": [
+      {
+        "matchesJsonPath": "$[?(@.method == 'PIX')]"
+      }
+    ]
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "body": "{\"data\":{\"id\":\"pix_char_{{randomValue length=10 type='ALPHANUMERIC'}}\",\"status\":\"PENDING\",\"devMode\":true,\"brCode\":\"00020126-wiremock-{{jsonPath request.body '$.data.externalId'}}\",\"brCodeBase64\":\"data:image/png;base64,AAAA\",\"expiresAt\":\"{{now offset='10 minutes'}}\"},\"error\":null,\"success\":true}"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "priority": 4,
+  "request": {
+    "method": "POST",
+    "urlPath": "/v2/transparents/create",
+    "headers": {
+      "Authorization": {
+        "equalTo": "Bearer abc_dev_e2e"
+      }
+    },
+    "bodyPatterns": [
+      {
+        "matchesJsonPath": "$.data[?(@.token == 'ctok_timeout')]"
+      }
+    ]
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "fixedDelayMilliseconds": 3000,
+    "body": "{\"data\":{\"id\":\"card_slow_1\",\"status\":\"APPROVED\"},\"error\":null,\"success\":true}"
+  }
+}
