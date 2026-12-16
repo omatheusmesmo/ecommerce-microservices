@@ -25,7 +25,7 @@ There is no broker. The pact files are committed in `pacts/`, and both sides run
 2. Commit the pact file with the change.
 3. The provider build fails until the events it publishes satisfy the pact.
 
-A pact file that is out of date with its consumer test shows up as a diff after running the consumer tests.
+The CI deletes the pacts a module writes as consumer, runs its tests and fails if `contracts/pacts` differs from what is committed, so a changed, renamed or removed interaction cannot be merged without its pact file.
 
 Pact merges what a test writes into the file that already exists, by interaction description. Adding or changing an interaction is picked up, but renaming or removing one leaves the old interaction in the file, and the provider keeps verifying it. After a rename or a removal, delete the pact file and run all the consumer tests of the module, so the file is rebuilt from every class that writes to it. Running `-Dpact.writer.overwrite=true` on a single test class is not a substitute: it replaces the whole file with that class's interactions only.
 
