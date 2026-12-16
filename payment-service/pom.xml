@@ -96,6 +96,11 @@
       <version>${quarkus-wiremock.version}</version>
       <scope>test</scope>
     </dependency>
+    <dependency>
+      <groupId>au.com.dius.pact.consumer</groupId>
+      <artifactId>junit5</artifactId>
+      <scope>test</scope>
+    </dependency>
   </dependencies>
   <build>
     <plugins>
@@ -130,6 +135,7 @@
           <systemPropertyVariables>
             <java.util.logging.manager>org.jboss.logmanager.LogManager</java.util.logging.manager>
             <maven.home>${maven.home}</maven.home>
+            <pact.rootDir>${project.basedir}/../contracts/pacts</pact.rootDir>
           </systemPropertyVariables>
           <argLine>@{argLine}</argLine>
         </configuration>
