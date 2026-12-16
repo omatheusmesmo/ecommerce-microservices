@@ -16,7 +16,6 @@ import jakarta.inject.Inject;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicInteger;
 import org.bson.types.ObjectId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -149,95 +148,5 @@ class ProductServiceUnitTest {
 
         assertTrue(productService.delete(id));
         verify(eventProducer, times(1)).publishProductDeleted(any());
-    }
-
-    @Test
-    void decreaseStock_success_publishesEvent() {
-        String productId = "507f1f77bcf86cd799439011";
-        int quantity = 2;
-
-        Product updated = new Product(
-                "Test Product", "A test product", new Money(new BigDecimal("10.00"), "BRL"), 8, "Test Category");
-        updated.id = new ObjectId(productId);
-
-        when(productRepository.decreaseStock(productId, quantity)).thenReturn(1L);
-        when(productRepository.findById(any(ObjectId.class))).thenReturn(updated);
-
-        productService.decreaseStock(productId, quantity);
-
-        verify(eventProducer, times(1)).publishStockChanged(any());
-        verify(productRepository, times(1)).decreaseStock(productId, quantity);
-    }
-
-    @Test
-    void decreaseStock_insufficientStock_throws() {
-        String id = new ObjectId().toString();
-        int quantity = 5;
-
-        when(productRepository.decreaseStock(id, quantity)).thenReturn(0L);
-
-        assertThrows(IllegalArgumentException.class, () -> productService.decreaseStock(id, quantity));
-        // Business-rule failure must abort immediately, not exhaust @Retry (would be 4 calls)
-        verify(productRepository, times(1)).decreaseStock(id, quantity);
-        verify(eventProducer, never()).publishStockChanged(any());
-    }
-
-    @Test
-    void decreaseStock_retries_on_failure_then_success() {
-        String id = new ObjectId().toString();
-        int quantity = 2;
-
-        Product updated = new Product("Retry", "r", new Money(new BigDecimal("2.0"), "BRL"), 8, "c");
-        updated.id = new ObjectId(id);
-        when(productRepository.findById(new ObjectId(id))).thenReturn(updated);
-
-        AtomicInteger attempts = new AtomicInteger();
-        doAnswer(invocation -> {
-                    int n = attempts.incrementAndGet();
-                    if (n < 3) {
-                        throw new RuntimeException("simulated DB down");
-                    }
-                    return 1L;
-                })
-                .when(productRepository)
-                .decreaseStock(id, quantity);
-
-        productService.decreaseStock(id, quantity);
-
-        verify(productRepository, times(3)).decreaseStock(id, quantity);
-        verify(eventProducer, times(1)).publishStockChanged(any());
-    }
-
-    @Test
-    void decreaseStock_allRetriesExhausted_throwsAndNeverPublishes() {
-        String id = new ObjectId().toString();
-        int quantity = 2;
-
-        when(productRepository.decreaseStock(id, quantity)).thenThrow(new RuntimeException("simulated DB down"));
-
-        assertThrows(RuntimeException.class, () -> productService.decreaseStock(id, quantity));
-
-        verify(productRepository, times(4)).decreaseStock(id, quantity);
-        verify(eventProducer, never()).publishStockChanged(any());
-    }
-
-    @Test
-    void increaseStock_success_and_notFound() {
-        String id = new ObjectId().toString();
-        int quantity = 3;
-
-        Product updated = new Product("Inc", "i", new Money(new BigDecimal("6.0"), "BRL"), 15, "c");
-        updated.id = new ObjectId(id);
-
-        when(productRepository.increaseStock(id, quantity)).thenReturn(1L);
-        when(productRepository.findById(new ObjectId(id))).thenReturn(updated);
-
-        productService.increaseStock(id, quantity);
-
-        verify(eventProducer, times(1)).publishStockChanged(any());
-        verify(productRepository, times(1)).increaseStock(id, quantity);
-
-        when(productRepository.increaseStock(id, quantity)).thenReturn(0L);
-        assertThrows(IllegalArgumentException.class, () -> productService.increaseStock(id, quantity));
     }
 }

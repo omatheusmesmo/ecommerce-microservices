@@ -20,7 +20,6 @@ import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 import org.bson.types.ObjectId;
-import org.eclipse.microprofile.faulttolerance.Retry;
 import org.eclipse.microprofile.faulttolerance.Timeout;
 import org.jboss.logging.Logger;
 
@@ -158,64 +157,6 @@ public class ProductService {
             LOG.infof("Product %s deleted successfully", id);
         }
         return deleted;
-    }
-
-    @Retry(
-            delay = 1000,
-            abortOn = {IllegalArgumentException.class, IllegalStateException.class})
-    @CacheInvalidateAll(cacheName = "products-cache")
-    @CacheInvalidateAll(cacheName = "products-by-category")
-    @CacheInvalidateAll(cacheName = "products-active")
-    public void decreaseStock(String productId, Integer quantity) {
-        long updateCount = productRepository.decreaseStock(productId, quantity);
-
-        if (updateCount == 0) {
-            throw new IllegalArgumentException("Insufficient stock or product not found: " + productId);
-        }
-
-        Product updated = productRepository.findById(new ObjectId(productId));
-        if (updated == null) {
-            throw new IllegalStateException("Product not found after stock decrease: " + productId);
-        }
-
-        StockChangedEvent event = new StockChangedEvent(
-                updated.id.toString(),
-                updated.name,
-                updated.totalOnHand() + quantity,
-                updated.totalOnHand(),
-                StockChangedReason.PURCHASE,
-                LocalDateTime.now());
-        eventProducer.publishStockChanged(event);
-        LOG.infof("Stock decreased atomically for product %s: -%d", productId, quantity);
-    }
-
-    @Retry(
-            delay = 1000,
-            abortOn = {IllegalArgumentException.class, IllegalStateException.class})
-    @CacheInvalidateAll(cacheName = "products-cache")
-    @CacheInvalidateAll(cacheName = "products-by-category")
-    @CacheInvalidateAll(cacheName = "products-active")
-    public void increaseStock(String productId, Integer quantity) {
-        long updatedCount = productRepository.increaseStock(productId, quantity);
-
-        if (updatedCount == 0) {
-            throw new IllegalArgumentException("Product not found: " + productId);
-        }
-
-        Product updated = productRepository.findById(new ObjectId(productId));
-        if (updated == null) {
-            throw new IllegalStateException("Product not found after stock increase: " + productId);
-        }
-
-        StockChangedEvent event = new StockChangedEvent(
-                updated.id.toString(),
-                updated.name,
-                updated.totalOnHand() - quantity,
-                updated.totalOnHand(),
-                StockChangedReason.RESTOCK,
-                LocalDateTime.now());
-        eventProducer.publishStockChanged(event);
-        LOG.infof("Stock increased atomically for product %s: +%d", productId, quantity);
     }
 
     private void requireCategoryExists(String categoryId) {

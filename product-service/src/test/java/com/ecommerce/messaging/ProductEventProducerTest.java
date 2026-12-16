@@ -99,7 +99,9 @@ public class ProductEventProducerTest {
                 new Product("Test Product", "Description", new Money(new BigDecimal("10.00"), "BRL"), 10, categoryId);
         product = productService.create(product);
 
-        productService.decreaseStock(product.id.toString(), 5);
+        Product withLessStock =
+                new Product("Test Product", "Description", new Money(new BigDecimal("10.00"), "BRL"), 5, categoryId);
+        productService.update(product.id.toString(), withLessStock);
 
         Record<String, StockChangedEvent> received = testEventConsumer.pollStockChanged(5, SECONDS);
         assertNotNull(received);
