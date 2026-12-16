@@ -68,7 +68,7 @@ class McpEndpointTest {
     }
 
     @Test
-    void toolsList_exposesTheCatalogAndOrderTools() {
+    void toolsList_exposesTheCatalogTheAccountAndTheOrderTools() {
         McpStreamableTestClient client = connectedClient();
 
         client.when()
@@ -81,7 +81,10 @@ class McpEndpointTest {
                                     "list_products_by_category",
                                     "get_product",
                                     "list_categories",
+                                    "get_my_profile",
+                                    "list_my_addresses",
                                     "create_order",
+                                    "list_my_orders",
                                     "get_order",
                                     "cancel_order"),
                             names);
@@ -104,6 +107,23 @@ class McpEndpointTest {
                 .thenAssertResults();
 
         assertEquals(List.of("Bearer " + token), DownstreamServicesStub.authorizations());
+        client.disconnect();
+    }
+
+    @Test
+    void listProducts_withAPageSizeOutsideTheLimits_isRejectedWithoutCallingTheProductService() {
+        McpStreamableTestClient client = connectedClient();
+
+        client.when()
+                .toolsCall("list_products", Map.of("size", 1000), response -> {
+                    assertTrue(response.isError());
+                    assertEquals(
+                            "The size must be from 1 to 100",
+                            ((TextContent) response.content().get(0)).text());
+                })
+                .thenAssertResults();
+
+        assertTrue(DownstreamServicesStub.authorizations().isEmpty());
         client.disconnect();
     }
 
