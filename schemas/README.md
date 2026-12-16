@@ -29,6 +29,24 @@ Each producing service has an `EventSchemaTest` that builds real event objects, 
 
 When you change an event record, update its schema and run that test.
 
+## Compatibility check
+
+A pull request that changes a file in this folder runs `scripts/check-schema-compatibility.sh`. It starts an Apicurio Registry with a global `BACKWARD` compatibility rule, registers the schema from `main` and then the one in the pull request, and fails if the registry refuses the new version. What I checked against the registry:
+
+- adding a property that is not in `required` passes;
+- adding a property to `required` fails, so a new field of an event is added to `properties` and left out of `required`;
+- removing a property fails.
+
+To run it locally, with the optional registry from the compose file (the in-memory registry listens on port `8087`):
+
+```bash
+docker compose --profile schema-registry up -d apicurio-registry
+scripts/check-schema-compatibility.sh origin/main
+docker compose --profile schema-registry rm -sf apicurio-registry
+```
+
+The registry is a check here, not part of the runtime: the producers and consumers do not talk to it.
+
 ## What comes next
 
-These files are the base for the registry (Apicurio) and consumer contract (Pact) work: the registry will store them and the consumer contracts will check which fields each consumer reads.
+The consumer side of the contract lives in `contracts/`, where Pact checks which fields each consumer reads.
