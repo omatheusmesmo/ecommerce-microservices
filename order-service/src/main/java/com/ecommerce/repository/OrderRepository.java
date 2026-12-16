@@ -4,6 +4,7 @@ import com.ecommerce.entity.Order;
 import com.ecommerce.entity.OrderStatus;
 import io.quarkus.hibernate.orm.panache.PanacheRepository;
 import io.quarkus.panache.common.Parameters;
+import io.quarkus.panache.common.Sort;
 import jakarta.enterprise.context.ApplicationScoped;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -25,6 +26,12 @@ public class OrderRepository implements PanacheRepository<Order> {
 
     public List<Order> findByCustomerEmail(String email) {
         return list("customerEmail", email);
+    }
+
+    public List<Order> findByOwnerSubject(String ownerSubject, int page, int size) {
+        return find("ownerSubject", Sort.descending("createdAt", "id"), ownerSubject)
+                .page(page, size)
+                .list();
     }
 
     public Optional<Order> findByIdempotencyKey(String idempotencyKey) {

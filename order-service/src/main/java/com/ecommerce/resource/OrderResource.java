@@ -11,7 +11,10 @@ import io.quarkus.security.identity.SecurityIdentity;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.HeaderParam;
 import jakarta.ws.rs.PATCH;
@@ -20,6 +23,7 @@ import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import java.util.List;
@@ -55,6 +59,16 @@ public class OrderResource {
     public List<OrderResponse> findAll() {
         LOG.info("GET /orders - Listing all orders");
         return orderService.findAll();
+    }
+
+    @GET
+    @Path("/mine")
+    @RolesAllowed({"CUSTOMER", "ADMIN"})
+    public List<OrderResponse> findMine(
+            @QueryParam("page") @DefaultValue("0") @Min(0) int page,
+            @QueryParam("size") @DefaultValue("20") @Min(1) @Max(100) int size) {
+        LOG.infof("GET /orders/mine - page %d, size %d", page, size);
+        return orderService.findByOwner(Caller.from(identity).subject(), page, size);
     }
 
     @GET
