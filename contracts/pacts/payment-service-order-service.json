@@ -1,0 +1,110 @@
+{
+  "consumer": {
+    "name": "payment-service"
+  },
+  "interactions": [
+    {
+      "comments": {
+        "testname": "com.ecommerce.consumer.PaymentCommandsContractTest.aCancelPaymentCommand_cancelsThePaymentOfTheOrder(List)"
+      },
+      "contents": {
+        "content": {
+          "orderId": 42
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "a cancel payment command",
+      "key": "67884911",
+      "matchingRules": {
+        "body": {
+          "$.orderId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          }
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "eventType": "CancelPayment"
+      },
+      "pending": false,
+      "type": "Asynchronous/Messages"
+    },
+    {
+      "comments": {
+        "testname": "com.ecommerce.consumer.PaymentCommandsContractTest.aProcessPaymentCommand_chargesTheOrderWithTheMethodItNames(List)"
+      },
+      "contents": {
+        "content": {
+          "amount": 129.9,
+          "currency": "BRL",
+          "method": "CARD",
+          "orderId": 42
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "a process payment command",
+      "key": "df236da8",
+      "matchingRules": {
+        "body": {
+          "$.amount": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "decimal"
+              }
+            ]
+          },
+          "$.currency": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.method": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "PIX|CARD"
+              }
+            ]
+          },
+          "$.orderId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          }
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "eventType": "ProcessPayment"
+      },
+      "pending": false,
+      "type": "Asynchronous/Messages"
+    }
+  ],
+  "metadata": {
+    "pact-jvm": {
+      "version": "4.7.7"
+    },
+    "pactSpecification": {
+      "version": "4.0"
+    }
+  },
+  "provider": {
+    "name": "order-service"
+  }
+}

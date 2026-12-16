@@ -10,6 +10,7 @@ There is no broker. The pact files are committed in `pacts/`, and both sides run
 | `notification-service-order-service.json` | notification-service | order-service |
 | `product-service-order-service.json` | product-service | order-service |
 | `order-service-product-service.json` | order-service | product-service |
+| `payment-service-order-service.json` | payment-service | order-service |
 
 ## How it works
 
