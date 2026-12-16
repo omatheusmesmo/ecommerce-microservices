@@ -42,15 +42,23 @@ class PaymentRepliesContractTest {
     private static final String UUID_EXAMPLE = "3f2b8c1e-7a4d-4e9b-9c1a-5d6e7f8a9b0c";
 
     @Pact(consumer = "order-service", provider = "payment-service")
-    V4Pact paymentPending(MessagePactBuilder builder) {
+    V4Pact pixPaymentPending(MessagePactBuilder builder) {
         PactDslJsonBody body = new PactDslJsonBody()
                 .integerType("orderId", 42L)
                 .stringType("chargeId", "bill_abc123")
                 .stringType("brCode", "00020126580014br.gov.bcb.pix")
                 .stringType("qrCodeBase64", "iVBORw0KGgo=")
+                .stringMatcher("expiresAt", DATE_TIME_PATTERN, "2026-01-15T10:30:00");
+        return reply(builder, "a pix payment pending reply", "PaymentPending", body);
+    }
+
+    @Pact(consumer = "order-service", provider = "payment-service")
+    V4Pact cardPaymentPending(MessagePactBuilder builder) {
+        PactDslJsonBody body = new PactDslJsonBody()
+                .integerType("orderId", 42L)
                 .stringType("paymentUrl", "https://pay.example.com/pay/token")
                 .stringMatcher("expiresAt", DATE_TIME_PATTERN, "2026-01-15T10:30:00");
-        return reply(builder, "a payment pending reply", "PaymentPending", body);
+        return reply(builder, "a card payment pending reply", "PaymentPending", body);
     }
 
     @Pact(consumer = "order-service", provider = "payment-service")
@@ -69,8 +77,8 @@ class PaymentRepliesContractTest {
     }
 
     @Test
-    @PactTestFor(pactMethod = "paymentPending")
-    void aPaymentPendingReply_carriesWhatTheCustomerNeedsToPay(List<V4Interaction.AsynchronousMessage> messages) {
+    @PactTestFor(pactMethod = "pixPaymentPending")
+    void aPixPaymentPendingReply_carriesTheChargeTheCustomerPays(List<V4Interaction.AsynchronousMessage> messages) {
         Seen seen = consume(messages.get(0));
 
         assertEquals("PaymentPending", seen.eventType);
@@ -80,6 +88,17 @@ class PaymentRepliesContractTest {
         assertEquals("bill_abc123", pending.chargeId());
         assertEquals("00020126580014br.gov.bcb.pix", pending.brCode());
         assertEquals("iVBORw0KGgo=", pending.qrCodeBase64());
+        assertNotNull(pending.expiresAt());
+    }
+
+    @Test
+    @PactTestFor(pactMethod = "cardPaymentPending")
+    void aCardPaymentPendingReply_carriesThePageTheCustomerOpens(List<V4Interaction.AsynchronousMessage> messages) {
+        Seen seen = consume(messages.get(0));
+
+        assertEquals("PaymentPending", seen.eventType);
+        PaymentPendingEvent pending = MAPPER.readValue(seen.payload, PaymentPendingEvent.class);
+        assertEquals(42L, pending.orderId());
         assertEquals("https://pay.example.com/pay/token", pending.paymentUrl());
         assertNotNull(pending.expiresAt());
     }
