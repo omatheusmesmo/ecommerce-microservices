@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ecommerce:event:product-deleted",
+  "title": "ProductDeleted",
+  "description": "Published by product-service on the topic product-deleted when a product is deleted.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "productId",
+    "name",
+    "deletedAt"
+  ],
+  "properties": {
+    "productId": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "deletedAt": {
+      "$ref": "#/$defs/localDateTime"
+    }
+  },
+  "$defs": {
+    "localDateTime": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?$",
+      "description": "Local date and time without offset, ISO-8601"
+    }
+  }
+}

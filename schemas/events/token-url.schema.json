@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ecommerce:event:token-url",
+  "title": "TokenUrl",
+  "description": "Published by authentication-service on the topic authentication-email with the link the user must open.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "userId",
+    "email",
+    "actionType",
+    "url"
+  ],
+  "properties": {
+    "userId": {
+      "type": "integer"
+    },
+    "email": {
+      "type": "string"
+    },
+    "actionType": {
+      "type": "string",
+      "enum": [
+        "ACTIVATE",
+        "RESET"
+      ]
+    },
+    "url": {
+      "type": "string"
+    }
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ecommerce:event:stock-changed",
+  "title": "StockChanged",
+  "description": "Published by product-service on the topic stock-changed when the stock of a product changes.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "productId",
+    "productName",
+    "oldStock",
+    "newStock",
+    "reason",
+    "changedAt"
+  ],
+  "properties": {
+    "productId": {
+      "type": "string"
+    },
+    "productName": {
+      "type": "string"
+    },
+    "oldStock": {
+      "type": "integer"
+    },
+    "newStock": {
+      "type": "integer"
+    },
+    "reason": {
+      "type": "string",
+      "enum": [
+        "PURCHASE",
+        "RESTOCK",
+        "ADJUSTMENT",
+        "RETURN",
+        "DAMAGE",
+        "LOST",
+        "INITIAL"
+      ]
+    },
+    "changedAt": {
+      "$ref": "#/$defs/localDateTime"
+    }
+  },
+  "$defs": {
+    "localDateTime": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?$",
+      "description": "Local date and time without offset, ISO-8601"
+    }
+  }
+}
