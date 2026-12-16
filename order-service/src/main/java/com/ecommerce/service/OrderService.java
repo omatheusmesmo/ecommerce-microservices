@@ -118,6 +118,18 @@ public class OrderService {
                 .toList();
     }
 
+    /**
+     * Lists the orders the given subject placed, newest first, one page at a time.
+     */
+    @Timeout(value = 5, unit = ChronoUnit.SECONDS)
+    public List<OrderResponse> findByOwner(String ownerSubject, int page, int size) {
+        LOG.debugf("Listing orders of one owner, page %d", page);
+
+        return orderRepository.findByOwnerSubject(ownerSubject, page, size).stream()
+                .map(OrderResponse::fromWithoutItems)
+                .toList();
+    }
+
     @Timeout(value = 5, unit = ChronoUnit.SECONDS)
     public List<OrderResponse> findByStatus(OrderStatus status) {
         LOG.debugf("Finding orders by status: %s", status);
