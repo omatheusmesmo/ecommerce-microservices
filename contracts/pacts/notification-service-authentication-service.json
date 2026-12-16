@@ -1,0 +1,127 @@
+{
+  "consumer": {
+    "name": "notification-service"
+  },
+  "interactions": [
+    {
+      "comments": {
+        "testname": "com.ecommerce.consumer.AuthenticationEventsContractTest.anAuthenticationConfirmationEvent_confirmsTheActionToTheUser(List)"
+      },
+      "contents": {
+        "content": {
+          "actionType": "RESET",
+          "email": "ana@example.com",
+          "userId": 7
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "an authentication confirmation event",
+      "key": "ef822f4b",
+      "matchingRules": {
+        "body": {
+          "$.actionType": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "ACTIVATE|RESET"
+              }
+            ]
+          },
+          "$.email": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.userId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          }
+        }
+      },
+      "metadata": {
+        "contentType": "application/json"
+      },
+      "pending": false,
+      "type": "Asynchronous/Messages"
+    },
+    {
+      "comments": {
+        "testname": "com.ecommerce.consumer.AuthenticationEventsContractTest.anAuthenticationLinkEvent_sendsTheLinkToTheUser(List)"
+      },
+      "contents": {
+        "content": {
+          "actionType": "ACTIVATE",
+          "email": "ana@example.com",
+          "url": "https://shop.example.com/activate?token=abc123",
+          "userId": 7
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "an authentication link event",
+      "key": "2970f050",
+      "matchingRules": {
+        "body": {
+          "$.actionType": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "ACTIVATE|RESET"
+              }
+            ]
+          },
+          "$.email": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.url": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.userId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          }
+        }
+      },
+      "metadata": {
+        "contentType": "application/json"
+      },
+      "pending": false,
+      "type": "Asynchronous/Messages"
+    }
+  ],
+  "metadata": {
+    "pact-jvm": {
+      "version": "4.7.7"
+    },
+    "pactSpecification": {
+      "version": "4.0"
+    }
+  },
+  "provider": {
+    "name": "authentication-service"
+  }
+}
