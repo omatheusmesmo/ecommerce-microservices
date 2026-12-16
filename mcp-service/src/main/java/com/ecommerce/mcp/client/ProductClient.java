@@ -1,9 +1,12 @@
 package com.ecommerce.mcp.client;
 
 import com.ecommerce.mcp.dto.CategoryView;
+import com.ecommerce.mcp.dto.CreateProductBody;
 import com.ecommerce.mcp.dto.ProductView;
 import com.ecommerce.mcp.security.BearerTokenForwardingFilter;
+import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
@@ -31,6 +34,11 @@ public interface ProductClient {
     @GET
     @Path("/products/{id}")
     ProductView findById(@PathParam("id") String id);
+
+    @POST
+    @Path("/products")
+    @Consumes(MediaType.APPLICATION_JSON)
+    ProductView create(CreateProductBody product);
 
     @GET
     @Path("/categories")

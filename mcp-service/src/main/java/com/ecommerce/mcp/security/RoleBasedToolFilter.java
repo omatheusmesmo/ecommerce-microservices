@@ -27,6 +27,8 @@ public class RoleBasedToolFilter implements ToolFilter {
 
     private static final Set<String> EVERY_ROLE = Set.of(CUSTOMER, SELLER, ADMIN);
     private static final Set<String> BUYERS = Set.of(CUSTOMER, ADMIN);
+    private static final Set<String> CATALOG_MANAGERS = Set.of(SELLER, ADMIN);
+    private static final Set<String> ADMINISTRATORS = Set.of(ADMIN);
 
     private static final Map<String, Set<String>> ROLES_BY_TOOL = Map.ofEntries(
             Map.entry("list_products", EVERY_ROLE),
@@ -38,7 +40,10 @@ public class RoleBasedToolFilter implements ToolFilter {
             Map.entry("create_order", BUYERS),
             Map.entry("list_my_orders", BUYERS),
             Map.entry("get_order", BUYERS),
-            Map.entry("cancel_order", BUYERS));
+            Map.entry("cancel_order", BUYERS),
+            Map.entry("create_product", CATALOG_MANAGERS),
+            Map.entry("list_orders", ADMINISTRATORS),
+            Map.entry("update_order_status", ADMINISTRATORS));
 
     private final SecurityIdentity identity;
 
