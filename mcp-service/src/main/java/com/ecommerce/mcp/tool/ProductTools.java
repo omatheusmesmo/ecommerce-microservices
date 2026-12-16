@@ -3,6 +3,7 @@ package com.ecommerce.mcp.tool;
 import com.ecommerce.mcp.client.ProductClient;
 import com.ecommerce.mcp.dto.CategoryView;
 import com.ecommerce.mcp.dto.ProductView;
+import com.ecommerce.mcp.security.Audited;
 import io.quarkiverse.mcp.server.Tool;
 import io.quarkiverse.mcp.server.ToolArg;
 import jakarta.inject.Inject;
@@ -13,6 +14,7 @@ import org.eclipse.microprofile.rest.client.inject.RestClient;
 /**
  * MCP tools that read the catalog. They answer "what can be ordered" before an order is placed.
  */
+@Audited
 @Singleton
 public class ProductTools {
 

@@ -3,6 +3,7 @@ package com.ecommerce.mcp.tool;
 import com.ecommerce.mcp.client.OrderClient;
 import com.ecommerce.mcp.dto.OrderView;
 import com.ecommerce.mcp.dto.UpdateStatusBody;
+import com.ecommerce.mcp.security.Audited;
 import io.quarkiverse.mcp.server.Tool;
 import io.quarkiverse.mcp.server.ToolArg;
 import io.quarkiverse.mcp.server.ToolCallException;
@@ -16,6 +17,7 @@ import org.eclipse.microprofile.rest.client.inject.RestClient;
  * MCP tools for the administrators who follow and move the orders of every customer. The
  * order-service decides on the forwarded token and validates the status transitions.
  */
+@Audited
 @Singleton
 public class OrderManagementTools {
 

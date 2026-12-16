@@ -5,6 +5,7 @@ import com.ecommerce.mcp.dto.CreateProductBody;
 import com.ecommerce.mcp.dto.MoneyView;
 import com.ecommerce.mcp.dto.ProductView;
 import com.ecommerce.mcp.dto.StockLocationView;
+import com.ecommerce.mcp.security.Audited;
 import io.quarkiverse.mcp.server.Tool;
 import io.quarkiverse.mcp.server.ToolArg;
 import io.quarkiverse.mcp.server.ToolCallException;
@@ -18,6 +19,7 @@ import org.eclipse.microprofile.rest.client.inject.RestClient;
  * MCP tools for the people who run the catalog. A product has no owner, so any seller or
  * administrator can create one; the product-service decides on the forwarded token.
  */
+@Audited
 @Singleton
 public class CatalogManagementTools {
 
