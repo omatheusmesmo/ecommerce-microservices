@@ -1,0 +1,39 @@
+name: Schema compatibility
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "schemas/**"
+      - "scripts/check-schema-compatibility.sh"
+      - ".github/workflows/schema-compatibility.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  compatibility:
+    name: Event schemas stay backward compatible
+    runs-on: ubuntu-latest
+    services:
+      registry:
+        image: quay.io/apicurio/apicurio-registry:3.4.1
+        ports:
+          - 8087:8080
+        options: >-
+          --health-cmd "curl -f http://localhost:8080/apis/registry/v3/system/info"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Check the schemas against main
+        run: scripts/check-schema-compatibility.sh "origin/${{ github.base_ref }}"
