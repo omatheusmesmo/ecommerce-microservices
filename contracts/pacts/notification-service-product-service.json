@@ -1,0 +1,184 @@
+{
+  "consumer": {
+    "name": "notification-service"
+  },
+  "interactions": [
+    {
+      "comments": {
+        "testname": "com.ecommerce.consumer.ProductEventsContractTest.aProductCreatedEvent_isReadAndNotified(List)"
+      },
+      "contents": {
+        "content": {
+          "categoryId": "cat-1",
+          "createdAt": "2026-12-15T22:47:47.123456",
+          "name": "Mouse",
+          "price": {
+            "amount": 49.9,
+            "currency": "BRL"
+          },
+          "productId": "507f1f77bcf86cd799439011",
+          "stock": 12
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "a product created event",
+      "key": "a18bd059",
+      "matchingRules": {
+        "body": {
+          "$.categoryId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.createdAt": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?"
+              }
+            ]
+          },
+          "$.name": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.price.amount": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "decimal"
+              }
+            ]
+          },
+          "$.price.currency": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.productId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.stock": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          }
+        }
+      },
+      "metadata": {
+        "contentType": "application/json"
+      },
+      "pending": false,
+      "type": "Asynchronous/Messages"
+    },
+    {
+      "comments": {
+        "testname": "com.ecommerce.consumer.ProductEventsContractTest.aStockChangedEvent_isReadAndNotified(List)"
+      },
+      "contents": {
+        "content": {
+          "changedAt": "2026-12-15T22:47:47.123456",
+          "newStock": 7,
+          "oldStock": 10,
+          "productId": "507f1f77bcf86cd799439011",
+          "productName": "Mouse",
+          "reason": "PURCHASE"
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "a stock changed event",
+      "key": "780ff14c",
+      "matchingRules": {
+        "body": {
+          "$.changedAt": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?"
+              }
+            ]
+          },
+          "$.newStock": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          },
+          "$.oldStock": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          },
+          "$.productId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.productName": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.reason": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "PURCHASE|RESTOCK|ADJUSTMENT|RETURN|DAMAGE|LOST|INITIAL"
+              }
+            ]
+          }
+        }
+      },
+      "metadata": {
+        "contentType": "application/json"
+      },
+      "pending": false,
+      "type": "Asynchronous/Messages"
+    }
+  ],
+  "metadata": {
+    "pact-jvm": {
+      "version": "4.7.7"
+    },
+    "pactSpecification": {
+      "version": "4.0"
+    }
+  },
+  "provider": {
+    "name": "product-service"
+  }
+}
