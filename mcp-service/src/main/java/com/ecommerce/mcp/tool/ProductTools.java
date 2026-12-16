@@ -32,6 +32,7 @@ public class ProductTools {
     List<ProductView> listProducts(
             @ToolArg(description = "Zero-based page number", required = false, defaultValue = "0") int page,
             @ToolArg(description = "Page size, from 1 to 100", required = false, defaultValue = "20") int size) {
+        Paging.check(page, size);
         return DownstreamErrors.call(PRODUCT_SERVICE, () -> products.findActiveProducts(page, size));
     }
 
@@ -43,6 +44,7 @@ public class ProductTools {
             @ToolArg(description = "The category id, as returned by list_categories") String categoryId,
             @ToolArg(description = "Zero-based page number", required = false, defaultValue = "0") int page,
             @ToolArg(description = "Page size, from 1 to 100", required = false, defaultValue = "20") int size) {
+        Paging.check(page, size);
         return DownstreamErrors.call(PRODUCT_SERVICE, () -> products.findByCategory(categoryId, page, size));
     }
 
