@@ -1,0 +1,22 @@
+# Contracts
+
+Consumer-driven contracts of the Kafka events, written with [Pact](https://docs.pact.io/) (`pact-jvm`, message pacts). They complete the JSON Schemas in `schemas/`: a schema says what a producer may publish, a pact says what a consumer actually reads.
+
+There is no broker. The pact files are committed in `pacts/`, and both sides run in the normal build of their module.
+
+| Pact | Consumer | Provider |
+| :--- | :--- | :--- |
+| `notification-service-product-service.json` | notification-service | product-service |
+
+## How it works
+
+- The consumer writes the contract. A test in the consumer module (for example `ProductEventsContractTest`) describes the event with type matchers, feeds the example to the real handler and writes the pact to `contracts/pacts`.
+- The provider verifies it. A test in the provider module (`NotificationContractVerificationTest`) builds the events the service publishes, and Pact checks them against every pact addressed to it.
+
+## Changing an event
+
+1. Change the consumer test if the consumer needs the new shape, and run it: it rewrites the pact file.
+2. Commit the pact file with the change.
+3. The provider build fails until the events it publishes satisfy the pact.
+
+A pact file that is out of date with its consumer test shows up as a diff after running the consumer tests.
