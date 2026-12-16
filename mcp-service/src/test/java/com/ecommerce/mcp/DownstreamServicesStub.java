@@ -44,6 +44,8 @@ public class DownstreamServicesStub implements QuarkusTestResourceLifecycleManag
     private static volatile String addressesJson = HOME_AND_WORK;
     private static final List<String> ORDER_BODIES = new CopyOnWriteArrayList<>();
     private static final List<String> QUERIES = new CopyOnWriteArrayList<>();
+    private static final List<String> PRODUCT_BODIES = new CopyOnWriteArrayList<>();
+    private static final List<String> ADMIN_REQUESTS = new CopyOnWriteArrayList<>();
     private static final List<String> IDEMPOTENCY_KEYS = new CopyOnWriteArrayList<>();
 
     private HttpServer productServer;
@@ -56,6 +58,14 @@ public class DownstreamServicesStub implements QuarkusTestResourceLifecycleManag
 
     static List<String> orderBodies() {
         return ORDER_BODIES;
+    }
+
+    static List<String> productBodies() {
+        return PRODUCT_BODIES;
+    }
+
+    static List<String> adminRequests() {
+        return ADMIN_REQUESTS;
     }
 
     static List<String> queries() {
@@ -84,6 +94,10 @@ public class DownstreamServicesStub implements QuarkusTestResourceLifecycleManag
         productServer.createContext("/products/active", exchange -> respond(exchange, 200, "[" + PRODUCT_JSON + "]"));
         productServer.createContext("/products/" + PRODUCT_ID, exchange -> respond(exchange, 200, PRODUCT_JSON));
         productServer.createContext("/products/", exchange -> respond(exchange, 404, "{\"title\":\"Not Found\"}"));
+        productServer.createContext("/products", exchange -> {
+            PRODUCT_BODIES.add(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+            respond(exchange, 201, PRODUCT_JSON);
+        });
         productServer.createContext(
                 "/categories",
                 exchange -> respond(exchange, 200, "[{\"id\":\"" + CATEGORY_ID + "\",\"name\":\"Peripherals\"}]"));
@@ -132,13 +146,33 @@ public class DownstreamServicesStub implements QuarkusTestResourceLifecycleManag
             respond(exchange, 200, "[" + orderJson("PENDING") + "]");
         });
         orderServer.createContext("/orders/", exchange -> respond(exchange, 404, "{}"));
+        orderServer.createContext("/orders/status/", exchange -> recordAdminListing(exchange));
+        orderServer.createContext("/orders/customer/", exchange -> recordAdminListing(exchange));
+        orderServer.createContext("/orders/42/status", exchange -> {
+            String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+            ADMIN_REQUESTS.add(
+                    exchange.getRequestMethod() + " " + exchange.getRequestURI().getPath() + " " + body);
+            respond(exchange, 200, orderJson("SHIPPED"));
+        });
+        orderServer.createContext("/orders/409/status", exchange -> respond(exchange, 409, "{}"));
         orderServer.createContext("/orders", exchange -> {
+            if ("GET".equals(exchange.getRequestMethod())) {
+                recordAdminListing(exchange);
+                return;
+            }
             ORDER_BODIES.add(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
             String key = exchange.getRequestHeaders().getFirst("Idempotency-Key");
             IDEMPOTENCY_KEYS.add(key == null ? "" : key);
             respond(exchange, 201, orderJson("PENDING"));
         });
         orderServer.start();
+    }
+
+    private static void recordAdminListing(HttpExchange exchange) throws IOException {
+        String query = exchange.getRequestURI().getQuery();
+        ADMIN_REQUESTS.add(exchange.getRequestMethod() + " "
+                + exchange.getRequestURI().getPath() + (query == null ? "" : "?" + query));
+        respond(exchange, 200, "[" + orderJson("PENDING") + "]");
     }
 
     private static String pixOrderJson() {
