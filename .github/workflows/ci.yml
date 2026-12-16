@@ -48,6 +48,18 @@ jobs:
           cache: maven
           cache-dependency-path: ${{ matrix.service }}/pom.xml
 
+      - name: Forget the pacts this module writes
+        run: rm -f contracts/pacts/${{ matrix.service }}-*.json
+
       - name: Build & test
         working-directory: ${{ matrix.service }}
         run: mvn -B clean test
+
+      - name: Check the committed pacts match the consumer tests
+        run: |
+          if [ -n "$(git status --porcelain -- contracts/pacts)" ]; then
+            echo "::error::The pacts written by ${{ matrix.service }} differ from the committed ones. Run its consumer tests and commit contracts/pacts."
+            git status --short -- contracts/pacts
+            git diff -- contracts/pacts
+            exit 1
+          fi
