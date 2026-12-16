@@ -101,6 +101,27 @@ The system is composed of loose-coupled microservices that communicate synchrono
    curl http://localhost:8084/connectors/payment-service-outbox-connector/status
    ```
 
+### Testing the AbacatePay integration
+
+The payment-service stands in for AbacatePay with [Quarkus WireMock](https://github.com/quarkiverse/quarkus-wiremock).
+The stubs follow the documented API and live in `payment-service/src/test/resources/mappings`:
+
+```bash
+cd payment-service
+mvn test -Dtest=AbacatePayWireMockTest
+```
+
+To run the services against the same stubs, start the payment-service with the Dev Service on and
+point it at WireMock (the card token chooses the outcome: `ctok_approved`, `ctok_declined`,
+`ctok_pending`, `ctok_invalid`, `ctok_timeout`):
+
+```bash
+ABACATEPAY_BASE_URL=http://localhost:8089 ABACATEPAY_API_KEY=abc_dev_e2e PAYMENT_PROVIDER=abacatepay \
+  mvn quarkus:dev -Dquarkus.wiremock.devservices.enabled=true -Dquarkus.wiremock.devservices.port=8089
+```
+
+The stubs check the service against the documentation, not against the live API.
+
 ### Testing the Outbox Pattern
 
 ```bash
