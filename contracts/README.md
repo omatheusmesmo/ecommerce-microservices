@@ -26,3 +26,8 @@ There is no broker. The pact files are committed in `pacts/`, and both sides run
 3. The provider build fails until the events it publishes satisfy the pact.
 
 A pact file that is out of date with its consumer test shows up as a diff after running the consumer tests.
+
+## Pitfalls
+
+- A pact file holds every interaction of a consumer and provider pair, so one verification class per pair must verify them all. A second class for the same pair fails with "cannot access a member ... with package access", because each one is handed interactions it does not implement.
+- The verifier finds the method of an interaction by its description inside the scanned package, and a description that starts with another interaction's description was handed to that interaction's method ("an order created event" and "an order created event for ..."). Keep descriptions of different pairs from starting alike.

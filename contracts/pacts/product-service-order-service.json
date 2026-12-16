@@ -37,6 +37,109 @@
     },
     {
       "comments": {
+        "testname": "com.ecommerce.consumer.OrderEventsContractTest.anOrderCreatedEvent_isRoutedAndReadAsTheConsumerDoes(List)"
+      },
+      "contents": {
+        "content": {
+          "customerName": "Ana Souza",
+          "items": [
+            {
+              "productId": "507f1f77bcf86cd799439011",
+              "quantity": 2
+            }
+          ],
+          "orderId": 42,
+          "totalAmount": {
+            "amount": 109.8,
+            "currency": "BRL"
+          }
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "a placed order announced on order-events",
+      "key": "b1adb765",
+      "matchingRules": {
+        "body": {
+          "$.customerName": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.items": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type",
+                "min": 1
+              }
+            ]
+          },
+          "$.items[*].productId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.items[*].quantity": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          },
+          "$.orderId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          },
+          "$.totalAmount.amount": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "decimal"
+              }
+            ]
+          },
+          "$.totalAmount.currency": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "eventId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+              }
+            ]
+          }
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "eventId": "3f2b8c1e-7a4d-4e9b-9c1a-5d6e7f8a9b0c"
+      },
+      "pending": false,
+      "type": "Asynchronous/Messages"
+    },
+    {
+      "comments": {
         "testname": "com.ecommerce.consumer.StockCommandsContractTest.aReleaseCommand_releasesTheReservationAndRepliesStockReleased(List)"
       },
       "contents": {
