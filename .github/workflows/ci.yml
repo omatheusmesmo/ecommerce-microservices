@@ -63,3 +63,62 @@ jobs:
             git diff -- contracts/pacts
             exit 1
           fi
+
+  mutation:
+    name: Mutants of the changed classes (${{ matrix.service }})
+    if: github.event_name == 'pull_request'
+    needs: detect-modules
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: ${{ fromJson(needs.detect-modules.outputs.modules) }}
+    env:
+      BASE_REF: origin/${{ github.base_ref }}
+      SERVICE: ${{ matrix.service }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Look for classes that changed against the base branch
+        id: changed
+        run: |
+          if git diff --quiet "$BASE_REF...HEAD" -- "$SERVICE/src/main"; then
+            echo "classes=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "classes=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up JDK 25
+        if: steps.changed.outputs.classes == 'true'
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+          cache-dependency-path: ${{ matrix.service }}/pom.xml
+
+      - name: Run the tests with the mutants of the changed classes
+        if: steps.changed.outputs.classes == 'true'
+        working-directory: ${{ matrix.service }}
+        run: >-
+          bash ${{ github.workspace }}/scripts/mvn-retry.sh -B clean test
+          -Dquarkus.mutation-testing.enabled=true
+          -Dquarkus.mutation-testing.scope=changed
+          -Dquarkus.mutation-testing.changed.base="$BASE_REF"
+
+      - name: Summarize the mutants that no test noticed
+        if: always() && steps.changed.outputs.classes == 'true'
+        run: |
+          report="$SERVICE/target/mutation-testing/mutations.tsv"
+          [ -f "$report" ] || exit 0
+          {
+            echo "### Mutants of $SERVICE"
+            echo
+            awk -F '\t' '{ count[$1]++ } END { for (result in count) print "- " result ": " count[result] }' "$report" | sort
+            echo
+            awk -F '\t' '$1 == "SURVIVED" { print "- Survived: `" $2 "#" $3 "` without `" $5 "`, reached by " $7 }
+                         $1 == "NO_COVERAGE" { print "- No test reaches `" $2 "#" $3 "` (`" $5 "`)" }' "$report"
+          } >> "$GITHUB_STEP_SUMMARY"
