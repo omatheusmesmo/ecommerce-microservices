@@ -28,6 +28,7 @@
     <quarkus-http-problem.version>4.0.0</quarkus-http-problem.version>
     <quarkus-http-idempotency.version>0.4.0</quarkus-http-idempotency.version>
     <quarkus-mcp-server.version>3.0.0.Beta1</quarkus-mcp-server.version>
+    <quarkus-mutation-testing.version>0.1.1</quarkus-mutation-testing.version>
     <json-schema-validator.version>3.0.9</json-schema-validator.version>
     <pact.version>4.7.7</pact.version>
     <spotless-plugin.version>3.10.0</spotless-plugin.version>
@@ -63,6 +64,11 @@
         <groupId>io.quarkiverse.mcp</groupId>
         <artifactId>quarkus-mcp-server-test</artifactId>
         <version>${quarkus-mcp-server.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>io.quarkiverse.mutationtesting</groupId>
+        <artifactId>quarkus-mutation-testing</artifactId>
+        <version>${quarkus-mutation-testing.version}</version>
       </dependency>
       <dependency>
         <groupId>com.networknt</groupId>

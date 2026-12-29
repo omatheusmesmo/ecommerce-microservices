@@ -135,6 +135,19 @@ For detailed setup and testing instructions, see:
 - **[OUTBOX-QUICK-START.md](OUTBOX-QUICK-START.md)** - Quick start guide
 - **[order-service/KAFKA-CONNECT-SETUP.md](order-service/KAFKA-CONNECT-SETUP.md)** - Complete setup guide
 
+### Mutation testing
+
+Every service has [quarkus-mutation-testing](https://docs.quarkiverse.io/quarkus-mutation-testing/dev/) as a test dependency. It takes away one security, transaction or validation annotation at a time and checks that a test notices:
+
+```bash
+cd order-service
+mvn test -Dquarkus.mutation-testing.enabled=true
+```
+
+The result is in `target/mutation-testing/mutations.tsv`. Without the property the tests run as usual.
+
+On a pull request the CI runs it for the classes that changed against the base branch (`-Dquarkus.mutation-testing.scope=changed`) and lists the mutants that no test noticed in the summary of the job. They do not fail the build.
+
 ## 🐳 Running with Docker
 
 ### Standard Startup
